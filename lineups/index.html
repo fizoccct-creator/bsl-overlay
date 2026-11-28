@@ -19,7 +19,7 @@ button{font-weight:700;cursor:pointer}button:active{transform:scale(.98)}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:1px}
 .primary{background:var(--red);border-color:var(--red);color:#fff}
 .on{background:var(--yel);color:#111;border-color:var(--yel)}
-#drop{border:2px dashed var(--line);border-radius:12px;padding:28px;text-align:center;cursor:pointer}
+#drop{display:block;border:2px dashed var(--line);border-radius:12px;padding:28px;text-align:center;cursor:pointer}
 #drop.over{border-color:var(--yel)}
 #status{margin-top:10px;font-size:14px;color:var(--yel);min-height:20px}
 .meta{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:12px}
@@ -77,7 +77,7 @@ iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#2f6b
   <div class="lbl" style="margin-top:8px">Names you fix are remembered on this device for every future match. Download the player list now and then and send it to Claude to save it for all devices.</div>
 </div>
 
-<script src="../shared.js?v=2026.11.28-6"></script>
+<script src="../shared.js?v=2026.11.28-7"></script>
 <script src="reader.js"></script>
 <script>
 {
@@ -87,8 +87,10 @@ iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#2f6b
   let ch = Sync.channel();
   if (!ch) { try { ch = localStorage.getItem("bslLineupCh") || ""; } catch (e) {}
     if (!ch) ch = "bslxi-" + Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("");
-    history.replaceState(null, "", location.pathname + "?ch=" + ch); }
+    history.replaceState(null, "", location.pathname + "?ch=" + ch + location.search.replace(/^\?/, "&").replace(/&?ch=[^&]*/, "")); }
   try { localStorage.setItem("bslLineupCh", ch); } catch (e) {}
+  const embed = new URLSearchParams(location.search).has("embed");      // inside the scorebug control page
+  if (embed) { document.querySelector("h1").style.display = "none"; document.body.style.padding = "0"; ["ovLink", "copy"].forEach((id) => { document.getElementById(id).hidden = true; }); document.querySelector("#ovLink").previousElementSibling.hidden = true; }
   const base = location.href.replace(/(index\.html)?\?.*$/, "");
   const ovUrl = base + "lineup.html?ch=" + ch;
   $("ovLink").textContent = ovUrl; $("preview").src = ovUrl + "&preview=1";

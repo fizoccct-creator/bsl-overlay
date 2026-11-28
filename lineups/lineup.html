@@ -37,7 +37,7 @@ body.preview{background:#2f6b3a}
   <div class="panel" id="pHome"></div>
   <div class="panel" id="pAway"></div>
 </div>
-<script src="../shared.js?v=2026.11.28-6"></script>
+<script src="../shared.js?v=2026.11.28-7"></script>
 <script>
 {
   const $ = (id) => document.getElementById(id);
@@ -89,7 +89,7 @@ body.preview{background:#2f6b3a}
   function apply(s, live) {
     const showChanged = !!s.show !== shown;
     state = s; render(); fit();
-    if (showChanged) { shown = !!s.show; animate(shown, !live); }
+    if (showChanged) { shown = !!s.show; animate(shown, !live); if (parent !== window) parent.postMessage({ lineupShown: shown }, "*"); }
   }
   if (q.has("demo")) {
     fetch("demo.json").then((r) => r.json()).then((d) => { apply(Object.assign(d, { show: false }), true); let v = false; const t = () => { v = !v; apply(Object.assign({}, state, { show: v }), true); }; t(); if (q.has("loop")) setInterval(t, 5000); });

@@ -55,8 +55,9 @@ body.preview{background:#2f6b3a}
     </div>
   </div>
 </div>
+<iframe id="xi" title="" style="position:fixed;inset:0;width:100%;height:100%;border:0;background:transparent;pointer-events:none;display:none" allowtransparency="true"></iframe>
 <div id="status">Reconnecting…</div>
-<script src="shared.js?v=2026.11.28-6"></script>
+<script src="shared.js?v=2026.11.28-7"></script>
 <script>
 {
   const $ = (id) => document.getElementById(id);
@@ -84,14 +85,16 @@ body.preview{background:#2f6b3a}
   function render() {
     paintTeams();
     if (!animating) paintScores();
-    if (state.show !== shown) showHide(state.show, booted);
+    const want = state.show && !lineupOn;
+    if (want !== shown) showHide(want, booted);
     const ad = $("added"); ad.style.display = state.added > 0 ? "flex" : "none"; ad.textContent = "+" + state.added;
   }
   function tick() { const e = anchor.run ? anchor.base + (Date.now() - anchor.at) / 1000 : anchor.base; $("clock").textContent = fmtClock(e); }
   setInterval(tick, 200);
 
   // ---- show / hide: BSL badge first, then the bars unfold from it, then the clock tab ----
-  let shown = null, booted = false;
+  let shown = null, booted = false, lineupOn = false;
+  addEventListener("message", (e) => { if (e.data && typeof e.data.lineupShown === "boolean") { lineupOn = e.data.lineupShown; render(); } });
   const OPEN = "inset(0px 1140px 0px 60px)", SHUT = "inset(0px 1500px 0px 420px)";   // open = scorebug bounds, so both sides unfold evenly   // closed = zero-width slit at the badge
   function showHide(on, animate) {
     shown = on;
@@ -188,7 +191,7 @@ body.preview{background:#2f6b3a}
     state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), s);
     const lag = live ? 0 : Math.max(0, Date.now() / 1000 - (serverTime || Date.now() / 1000));
     anchor = { base: state.clock.base + (state.clock.run ? lag : 0), at: Date.now(), run: !!state.clock.run };
-    if (lastGoal !== null && live && state.goal.n !== lastGoal && state.show) playGoal(state.goal.side);
+    if (lastGoal !== null && live && state.goal.n !== lastGoal && state.show && !lineupOn) playGoal(state.goal.side);
     lastGoal = state.goal.n;
     render(); tick();
   }
@@ -203,6 +206,7 @@ body.preview{background:#2f6b3a}
     const ch = Sync.channel();
     if (!ch) { document.body.innerHTML = '<p style="font:20px Arial;color:#fff;background:#c00;padding:12px">Missing ?ch= channel in the overlay URL. Copy the link from the control page.</p>'; }
     else {
+      if (!zoom) { const x = $("xi"); x.src = "lineups/lineup.html?ch=" + ch + "-xi"; x.style.display = "block"; }   // starting-lineups layer, same overlay link
       Sync.latest(ch).then((r) => { if (r) apply(r.state, r.time, false); else { lastGoal = 0; render(); } });
       Sync.subscribe(ch, (s, t) => apply(s, t, true), (ok) => { if (q.has("preview")) $("status").style.display = ok ? "none" : "block"; });
     }

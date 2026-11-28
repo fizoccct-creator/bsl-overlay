@@ -29,7 +29,8 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-o
 .on{background:var(--yel);color:#111;border-color:var(--yel)}
 .link{font-size:13px;word-break:break-all;color:var(--mut);margin:6px 0}
 iframe{width:100%;aspect-ratio:840/200;border:0;border-radius:10px;background:#2f6b3a;display:block}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+#xiFrame{width:100%;border:0;display:block;min-height:600px;background:transparent}
 .tabs button[aria-selected=true]{background:var(--yel);color:#111;border-color:var(--yel)}
 .crow{display:grid;grid-template-columns:110px 56px 1fr;gap:10px;align-items:center;margin-bottom:8px}
 .crow input[type=color]{width:56px;height:48px;padding:2px;border-radius:10px}
@@ -48,7 +49,7 @@ iframe{width:100%;aspect-ratio:840/200;border:0;border-radius:10px;background:#2
 </head>
 <body>
 <h1><span class="dot" id="dot"></span>BSL Scorebug Control</h1>
-<div class="tabs" role="tablist"><button role="tab" id="tabBtnMatch" aria-selected="true">Match</button><button role="tab" id="tabBtnTeams" aria-selected="false">Teams</button></div>
+<div class="tabs" role="tablist"><button role="tab" id="tabBtnMatch" aria-selected="true">Match</button><button role="tab" id="tabBtnTeams" aria-selected="false">Teams</button><button role="tab" id="tabBtnLineups" aria-selected="false">Lineups</button></div>
 <section id="tabMatch">
 
 <div class="card">
@@ -115,7 +116,11 @@ iframe{width:100%;aspect-ratio:840/200;border:0;border-radius:10px;background:#2
 </div>
 </section>
 
-<div class="card">
+<section id="tabLineups" hidden>
+  <iframe id="xiFrame" title="Starting lineups"></iframe>
+</section>
+
+<div class="card" id="sbPreview">
   <div class="lbl">Preview (what YoloBox shows)</div>
   <iframe id="preview" title="Overlay preview"></iframe>
   <div class="lbl" style="margin-top:12px">YoloBox Web URL overlay link</div>
@@ -126,7 +131,7 @@ iframe{width:100%;aspect-ratio:840/200;border:0;border-radius:10px;background:#2
 </div>
 <div class="toast" id="toast">Not sent — check internet</div>
 
-<script src="shared.js?v=2026.11.28-6"></script>
+<script src="shared.js?v=2026.11.28-7"></script>
 <script>
 {
   const $ = (id) => document.getElementById(id);
@@ -201,9 +206,13 @@ iframe{width:100%;aspect-ratio:840/200;border:0;border-radius:10px;background:#2
   $("kSetOk").onclick = () => { const m = $("kSetIn").value.trim().match(/^(\d{1,3})(?::(\d{1,2}))?$/); if (!m) { $("kSetIn").value = ""; $("kSetIn").placeholder = "Use mm:ss"; return; } setClock(+m[1] * 60 + (+m[2] || 0), state.clock.run); box.style.display = "none"; };
 
 
+  // ---------- Lineups tab: the lineup tool runs inside, on this match's own lineup channel ----------
+  setInterval(() => { const f = $("xiFrame"); try { if (f.src && f.contentDocument) f.style.height = f.contentDocument.documentElement.scrollHeight + "px"; } catch (e) {} }, 500);
+
   // ---------- Teams tab ----------
-  const tabs = { Match: $("tabMatch"), Teams: $("tabTeams") };
-  for (const k of Object.keys(tabs)) $("tabBtn" + k).onclick = () => { if (k === "Teams") { $("editor").hidden = true; $("teamList").hidden = false; renderList(); } for (const j of Object.keys(tabs)) { tabs[j].hidden = j !== k; $("tabBtn" + j).setAttribute("aria-selected", String(j === k)); } };
+  const tabs = { Match: $("tabMatch"), Teams: $("tabTeams"), Lineups: $("tabLineups") };
+  for (const k of Object.keys(tabs)) $("tabBtn" + k).onclick = () => { $("sbPreview").hidden = k === "Lineups";
+    if (k === "Lineups" && !$("xiFrame").src) $("xiFrame").src = "lineups/?ch=" + ch + "-xi&embed=1"; if (k === "Teams") { $("editor").hidden = true; $("teamList").hidden = false; renderList(); } for (const j of Object.keys(tabs)) { tabs[j].hidden = j !== k; $("tabBtn" + j).setAttribute("aria-selected", String(j === k)); } };
   try { const saved = JSON.parse(localStorage.getItem("bslTeams") || "{}"); if (saved && typeof saved === "object") state.teams = saved; } catch (e) {}
   $("edTeam").innerHTML = $("home").innerHTML;
   const COLS = [["main", "Main"], ["accent", "Accent"], ["text", "Text"]], STR = ["Top", "Middle", "Bottom"];
