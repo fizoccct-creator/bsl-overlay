@@ -1,18 +1,19 @@
 // Shared data + live sync for the BSL overlay (overlay.html) and phone control (control.html).
+// fx = goal style per club. wipe: slash|split|drop|stripes|iris  tiles: flip|drop|spin|pop  crest: pop|spin|drop|flip  extra: sheen|pulse
 window.TEAMS = {
-  BSR: { name: "BSRC FC",          main: "#2E7D32", accent: "#F2E14C", text: "#FFFFFF" },
-  DPM: { name: "DPMM FC",          main: "#B8121B", accent: "#D4AF37", text: "#FFFFFF" },
-  HAW: { name: "Hawa FC",          main: "#1F3A6B", accent: "#F5D90A", text: "#FFFFFF" },
-  IND: { name: "Indera SC",        main: "#1B2A8A", accent: "#F2C200", text: "#FFFFFF" },
-  JER: { name: "Jerudong FC",      main: "#C8102E", accent: "#FFFFFF", text: "#FFFFFF" },
-  KBF: { name: "KB FC",            main: "#E0102F", accent: "#F2D600", text: "#FFFFFF" },
-  KAS: { name: "Kasuka FC",        main: "#C8102E", accent: "#FFFFFF", text: "#FFFFFF" },
-  LUN: { name: "Lun Bawang FC",    main: "#8E1B2E", accent: "#E8A33A", text: "#FFFFFF" },
-  ABD: { name: "MS ABDB",          main: "#D4A017", accent: "#1A1A1A", text: "#111111" },
-  PPD: { name: "MS PPDB",          main: "#12305A", accent: "#B5D334", text: "#FFFFFF" },
-  PMF: { name: "Panchor Murai FC", main: "#2E8B3A", accent: "#F2D600", text: "#FFFFFF" },
-  RIM: { name: "Rimba Star FC",    main: "#E0102F", accent: "#F2D600", text: "#FFFFFF" },
-  WIJ: { name: "Wijaya FC",        main: "#E01010", accent: "#FFFFFF", text: "#FFFFFF" }
+  BSR: { name: "BSRC FC",          main: "#2E7D32", accent: "#F2E14C", text: "#FFFFFF", fx: { wipe: "iris", tiles: "pop", crest: "spin", extra: "sheen" } },
+  DPM: { name: "DPMM FC",          main: "#B8121B", accent: "#D4AF37", text: "#FFFFFF", fx: { wipe: "slash", tiles: "spin", crest: "flip", extra: "pulse" } },
+  HAW: { name: "Hawa FC",          main: "#1F3A6B", accent: "#F5D90A", text: "#FFFFFF", fx: { wipe: "split", tiles: "drop", crest: "drop", extra: "sheen" } },
+  IND: { name: "Indera SC",        main: "#1B2A8A", accent: "#F2C200", text: "#FFFFFF", fx: { wipe: "stripes", tiles: "flip", crest: "pop", extra: "sheen" } },
+  JER: { name: "Jerudong FC",      main: "#C8102E", accent: "#FFFFFF", text: "#FFFFFF", fx: { wipe: "drop", tiles: "pop", crest: "flip", extra: "pulse" } },
+  KBF: { name: "KB FC",            main: "#E0102F", accent: "#F2D600", text: "#FFFFFF", fx: { wipe: "slash", tiles: "drop", crest: "spin", extra: "pulse" } },
+  KAS: { name: "Kasuka FC",        main: "#C8102E", accent: "#FFFFFF", text: "#FFFFFF", fx: { wipe: "split", tiles: "flip", crest: "pop", extra: "pulse" } },
+  LUN: { name: "Lun Bawang FC",    main: "#8E1B2E", accent: "#E8A33A", text: "#FFFFFF", fx: { wipe: "iris", tiles: "spin", crest: "drop", extra: "sheen" } },
+  ABD: { name: "MS ABDB",          main: "#D4A017", accent: "#1A1A1A", text: "#111111", fx: { wipe: "stripes", tiles: "pop", crest: "drop", extra: "pulse" } },
+  PPD: { name: "MS PPDB",          main: "#12305A", accent: "#B5D334", text: "#FFFFFF", fx: { wipe: "drop", tiles: "spin", crest: "pop", extra: "sheen" } },
+  PMF: { name: "Panchor Murai FC", main: "#2E8B3A", accent: "#F2D600", text: "#FFFFFF", fx: { wipe: "slash", tiles: "pop", crest: "drop", extra: "sheen" } },
+  RIM: { name: "Rimba Star FC",    main: "#E0102F", accent: "#F2D600", text: "#FFFFFF", fx: { wipe: "stripes", tiles: "drop", crest: "spin", extra: "sheen" } },
+  WIJ: { name: "Wijaya FC",        main: "#E01010", accent: "#FFFFFF", text: "#FFFFFF", fx: { wipe: "iris", tiles: "flip", crest: "flip", extra: "pulse" } }
 };
 
 window.DEFAULT_STATE = {
