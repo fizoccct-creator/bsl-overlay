@@ -16,10 +16,21 @@ window.TEAMS = {
   WIJ: { name: "Wijaya FC",        main: "#E01010", accent: "#FFFFFF", text: "#FFFFFF", fx: { wipe: "iris", tiles: "flip", crest: "flip", extra: "pulse" } }
 };
 
+// Club colours with any edits from the control page's Teams tab merged on top.
+// stripes = jersey colours used by the striped goal wipe (top, middle, bottom).
+window.teamOf = (code, overrides) => {
+  const base = TEAMS[code] || TEAMS.KAS, o = (overrides && overrides[code]) || {};
+  const t = Object.assign({}, base, o);
+  t.fx = Object.assign({}, base.fx, o.fx || {});
+  t.stripes = (o.stripes && o.stripes.length === 3) ? o.stripes : (base.stripes || [base.main, base.accent, base.main]);
+  return t;
+};
+
 window.DEFAULT_STATE = {
   v: 1, home: "WIJ", away: "IND", hs: 0, as: 0,
   clock: { run: false, base: 0 },   // base = elapsed seconds at the moment this state was sent
   added: 0, show: true,
+  teams: {},                        // per-club colour/style edits from the Teams tab
   goal: { side: "home", n: 0 }      // n increases by 1 for every goal animation
 };
 

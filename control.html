@@ -29,11 +29,22 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-o
 .on{background:var(--yel);color:#111;border-color:var(--yel)}
 .link{font-size:13px;word-break:break-all;color:var(--mut);margin:6px 0}
 iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#2f6b3a;display:block}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.tabs button[aria-selected=true]{background:var(--yel);color:#111;border-color:var(--yel)}
+.crow{display:grid;grid-template-columns:110px 56px 1fr;gap:10px;align-items:center;margin-bottom:8px}
+.crow input[type=color]{width:56px;height:48px;padding:2px;border-radius:10px}
+.crow input[type=text]{width:100%;text-transform:uppercase}
+.srow{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center;margin-bottom:8px}
+.jersey{display:grid;grid-template-rows:1fr 1fr 1fr;height:64px;border-radius:8px;overflow:hidden;margin:6px 0 4px}
+.mini{height:48px;border-radius:8px;display:flex;align-items:center;justify-content:center;font:700 26px Arimo,Arial;letter-spacing:2px;position:relative;overflow:hidden}
+.mini i{position:absolute;top:0;bottom:0;width:12px;transform:skewX(20deg)}
 .toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#c00;color:#fff;padding:10px 16px;border-radius:10px;display:none}
 </style>
 </head>
 <body>
 <h1><span class="dot" id="dot"></span>BSL Scorebug Control</h1>
+<div class="tabs" role="tablist"><button role="tab" id="tabBtnMatch" aria-selected="true">Match</button><button role="tab" id="tabBtnTeams" aria-selected="false">Teams</button></div>
+<section id="tabMatch">
 
 <div class="card">
   <div class="teams">
@@ -69,6 +80,27 @@ iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#2f6b
 <div class="card">
   <div class="row"><div class="grow"><div class="lbl" style="margin:0">Scorebug on screen</div></div><button id="show" class="on">Showing</button></div>
 </div>
+
+</section>
+
+<section id="tabTeams" hidden>
+<div class="card">
+  <div class="lbl">Club to edit</div>
+  <select id="edTeam" aria-label="Club to edit" style="width:100%"></select>
+  <div class="lbl" style="margin-top:12px">Jersey stripes (used by the striped goal wipe)</div>
+  <div class="jersey" id="jPrev"><div></div><div></div><div></div></div>
+  <div id="stripeRows"></div>
+  <div class="lbl" style="margin-top:12px">Scorebug colours</div>
+  <div class="mini" id="miniBar"><i id="miniS1" style="left:10px"></i><i id="miniS2" style="left:30px;background:#0a0a0a"></i><span id="miniCode">KAS</span></div>
+  <div id="colorRows" style="margin-top:10px"></div>
+</div>
+<div class="card">
+  <div class="lbl">Goal animation style</div>
+  <div id="styleRows"></div>
+  <div class="row" style="margin-top:6px"><button class="grow primary" id="edPreview">Preview goal</button><button id="edReset">Reset club</button></div>
+  <div class="lbl" style="margin-top:8px">Changes go live and are saved on this phone. Preview plays only in the preview box below, not on air.</div>
+</div>
+</section>
 
 <div class="card">
   <div class="lbl">Preview (what YoloBox shows)</div>
@@ -106,8 +138,10 @@ iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#2f6b
   function render() {
     $("home").value = state.home; $("away").value = state.away;
     $("hScore").textContent = state.hs; $("aScore").textContent = state.as;
-    $("hGoal").style.background = TEAMS[state.home].main; $("hGoal").style.color = TEAMS[state.home].text;
-    $("aGoal").style.background = TEAMS[state.away].main; $("aGoal").style.color = TEAMS[state.away].text;
+    const H = teamOf(state.home, state.teams), Aw = teamOf(state.away, state.teams);
+    $("hGoal").style.background = H.main; $("hGoal").style.color = H.text;
+    $("aGoal").style.background = Aw.main; $("aGoal").style.color = Aw.text;
+    renderEditor();
     $("hGoal").textContent = "GOAL " + state.home; $("aGoal").textContent = "GOAL " + state.away;
     $("startStop").textContent = state.clock.run ? "Pause clock" : "Start clock";
     $("addedV").textContent = state.added > 0 ? "+" + state.added : "off";
@@ -152,9 +186,53 @@ iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#2f6b
   $("k45").parentElement.after(box);
   $("kSetOk").onclick = () => { const m = $("kSetIn").value.trim().match(/^(\d{1,3})(?::(\d{1,2}))?$/); if (!m) { $("kSetIn").value = ""; $("kSetIn").placeholder = "Use mm:ss"; return; } setClock(+m[1] * 60 + (+m[2] || 0), state.clock.run); box.style.display = "none"; };
 
+
+  // ---------- Teams tab ----------
+  const tabs = { Match: $("tabMatch"), Teams: $("tabTeams") };
+  for (const k of Object.keys(tabs)) $("tabBtn" + k).onclick = () => { for (const j of Object.keys(tabs)) { tabs[j].hidden = j !== k; $("tabBtn" + j).setAttribute("aria-selected", String(j === k)); } };
+  try { const saved = JSON.parse(localStorage.getItem("bslTeams") || "{}"); if (saved && typeof saved === "object") state.teams = saved; } catch (e) {}
+  $("edTeam").innerHTML = $("home").innerHTML;
+  const COLS = [["main", "Main"], ["accent", "Accent"], ["text", "Text"]], STR = ["Top", "Middle", "Bottom"];
+  const STYLES = [["wipe", "Colour wipe", ["slash", "split", "drop", "stripes", "iris"]], ["tiles", "GOAL letters", ["flip", "drop", "spin", "pop"]], ["crest", "Crest", ["pop", "spin", "drop", "flip"]], ["extra", "Finish", ["sheen", "pulse"]]];
+  const colorRow = (id, label) => '<div class="crow"><label for="' + id + 'H">' + label + '</label><input type="color" id="' + id + 'C" aria-label="' + label + ' colour"><input type="text" id="' + id + 'H" maxlength="7" inputmode="text"></div>';
+  $("stripeRows").innerHTML = STR.map((l, i) => colorRow("st" + i, l)).join("");
+  $("colorRows").innerHTML = COLS.map(([k, l]) => colorRow("co" + k, l)).join("");
+  $("styleRows").innerHTML = STYLES.map(([k, l, opts]) => '<div class="srow"><label for="sy' + k + '">' + l + '</label><select id="sy' + k + '">' + opts.map((o) => '<option>' + o + '</option>').join("") + '</select></div>').join("");
+  let edCode = state.home;
+  function renderEditor() {
+    if (document.activeElement && /^(st|co)\w+H$/.test(document.activeElement.id)) return;   // don't fight the keyboard
+    const t = teamOf(edCode, state.teams);
+    $("edTeam").value = edCode;
+    t.stripes.forEach((c, i) => { $("st" + i + "C").value = c.toLowerCase(); $("st" + i + "H").value = c; $("jPrev").children[i].style.background = c; });
+    for (const [k] of COLS) { $("co" + k + "C").value = t[k].toLowerCase(); $("co" + k + "H").value = t[k]; }
+    for (const [k] of STYLES) $("sy" + k).value = t.fx[k];
+    $("miniBar").style.background = t.main; $("miniS1").style.background = t.accent; $("miniCode").textContent = edCode; $("miniCode").style.color = t.text;
+  }
+  function saveEdit() {
+    const hex = (v) => /^#[0-9A-Fa-f]{6}$/.test(v) ? v.toUpperCase() : null, cur = teamOf(edCode, state.teams);
+    const e = { stripes: [0, 1, 2].map((i) => hex($("st" + i + "H").value) || cur.stripes[i]), fx: {} };
+    for (const [k] of COLS) e[k] = hex($("co" + k + "H").value) || cur[k];
+    for (const [k] of STYLES) e.fx[k] = $("sy" + k).value;
+    state.teams = Object.assign({}, state.teams, { [edCode]: e });
+    try { localStorage.setItem("bslTeams", JSON.stringify(state.teams)); } catch (err) {}
+    send();
+  }
+  $("edTeam").onchange = (ev) => { edCode = ev.target.value; renderEditor(); };
+  for (const id of ["st0", "st1", "st2", "comain", "coaccent", "cotext"]) {
+    $(id + "C").oninput = (ev) => { $(id + "H").value = ev.target.value.toUpperCase(); };
+    $(id + "C").onchange = saveEdit;
+    $(id + "H").onchange = (ev) => { if (/^#?[0-9A-Fa-f]{6}$/.test(ev.target.value)) { ev.target.value = "#" + ev.target.value.replace("#", "").toUpperCase(); saveEdit(); } else renderEditor(); };
+  }
+  for (const [k] of STYLES) $("sy" + k).onchange = saveEdit;
+  $("edReset").onclick = () => { const t = Object.assign({}, state.teams); delete t[edCode]; state.teams = t; try { localStorage.setItem("bslTeams", JSON.stringify(t)); } catch (e) {} send(); };
+  $("edPreview").onclick = () => {
+    const other = edCode === "IND" ? "KAS" : "IND";
+    $("preview").src = base + "overlay.html?demo=1&goal=1&preview=1&home=" + edCode + "&away=" + other + "&t=" + encodeURIComponent(JSON.stringify(state.teams));
+    setTimeout(() => { $("preview").src = ovUrl + "&preview=1"; }, 4200);
+  };
   // resume the live match after a reload, then keep in sync with other control devices
   Sync.latest(ch).then((r) => {
-    if (r) { state = Object.assign(state, r.state); const lag = Math.max(0, Date.now() / 1000 - r.time); anchor = { base: state.clock.base + (state.clock.run ? lag : 0), at: Date.now() }; }
+    if (r) { const keep = state.teams; state = Object.assign(state, r.state); if (!r.state.teams || !Object.keys(r.state.teams).length) state.teams = keep; const lag = Math.max(0, Date.now() / 1000 - r.time); anchor = { base: state.clock.base + (state.clock.run ? lag : 0), at: Date.now() }; }
     render();
   });
   Sync.subscribe(ch, (s) => { if (s.src === me) return; state = Object.assign(state, s); anchor = { base: s.clock.base, at: Date.now() }; render(); }, (ok) => $("dot").classList.toggle("ok", ok));
