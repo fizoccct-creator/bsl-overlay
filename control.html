@@ -28,7 +28,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-o
 .primary{background:var(--red);border-color:var(--red);color:#fff;font-size:20px}
 .on{background:var(--yel);color:#111;border-color:var(--yel)}
 .link{font-size:13px;word-break:break-all;color:var(--mut);margin:6px 0}
-iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#2f6b3a;display:block}
+iframe{width:100%;aspect-ratio:840/200;border:0;border-radius:10px;background:#2f6b3a;display:block}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
 .tabs button[aria-selected=true]{background:var(--yel);color:#111;border-color:var(--yel)}
 .crow{display:grid;grid-template-columns:110px 56px 1fr;gap:10px;align-items:center;margin-bottom:8px}
@@ -122,10 +122,11 @@ iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#2f6b
   <div class="link" id="ovLink"></div>
   <div class="row"><button id="copy" class="grow">Copy overlay link</button><button id="newCh">New channel</button></div>
   <div class="lbl" style="margin-top:8px">Keep this control page's address bookmarked — it carries the same channel code.</div>
+  <div class="lbl" style="margin-top:4px">Version <span id="ver"></span></div>
 </div>
 <div class="toast" id="toast">Not sent — check internet</div>
 
-<script src="shared.js"></script>
+<script src="shared.js?v=2026.11.28-4"></script>
 <script>
 {
   const $ = (id) => document.getElementById(id);
@@ -138,8 +139,8 @@ iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#2f6b
   try { localStorage.setItem("bslCh", ch); } catch (e) {}
   const base = location.href.replace(/control\.html.*$/, "");
   const ovUrl = base + "overlay.html?ch=" + ch;
-  $("ovLink").textContent = ovUrl;
-  $("preview").src = ovUrl + "&preview=1";
+  $("ovLink").textContent = ovUrl; $("ver").textContent = APP_VER;
+  $("preview").src = ovUrl + "&preview=zoom";
 
   const me = Math.random().toString(36).slice(2, 10);
   let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -165,7 +166,7 @@ iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#2f6b
   let sending = Promise.resolve();
   function send() {
     state.clock.base = elapsed(); anchor = { base: state.clock.base, at: Date.now() };
-    state.src = me; const snap = JSON.stringify(state);
+    state.src = me; state.ver = APP_VER; const snap = JSON.stringify(state);
     render();
     sending = sending.then(() => Sync.publish(ch, JSON.parse(snap))).then((ok) => { $("toast").style.display = ok ? "none" : "block"; });
   }
@@ -251,8 +252,8 @@ iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#2f6b
   $("edReset").onclick = () => { const t = Object.assign({}, state.teams); delete t[edCode]; state.teams = t; try { localStorage.setItem("bslTeams", JSON.stringify(t)); } catch (e) {} send(); };
   $("edPreview").onclick = () => {
     const other = edCode === "IND" ? "KAS" : "IND";
-    $("preview").src = base + "overlay.html?demo=1&goal=1&preview=1&home=" + edCode + "&away=" + other + "&t=" + encodeURIComponent(JSON.stringify(state.teams));
-    setTimeout(() => { $("preview").src = ovUrl + "&preview=1"; }, 4200);
+    $("preview").src = base + "overlay.html?demo=1&goal=1&home=" + edCode + "&away=" + other + "&preview=zoom&t=" + encodeURIComponent(JSON.stringify(state.teams));
+    setTimeout(() => { $("preview").src = ovUrl + "&preview=zoom"; }, 4200);
   };
   // resume the live match after a reload, then keep in sync with other control devices
   Sync.latest(ch).then((r) => {
