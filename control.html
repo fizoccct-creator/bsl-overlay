@@ -38,6 +38,11 @@ iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#2f6b
 .jersey{display:grid;grid-template-rows:1fr 1fr 1fr;height:64px;border-radius:8px;overflow:hidden;margin:6px 0 4px}
 .mini{height:48px;border-radius:8px;display:flex;align-items:center;justify-content:center;font:700 26px Arimo,Arial;letter-spacing:2px;position:relative;overflow:hidden}
 .mini i{position:absolute;top:0;bottom:0;width:12px;transform:skewX(20deg)}
+.clubs{display:grid;gap:8px}
+.club{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:12px;background:#15171b}
+.club .sw{height:44px;border-radius:8px;overflow:hidden;display:grid;grid-template-rows:1fr 1fr 1fr}
+.club b{display:block}.club small{color:var(--mut)}
+.tag{font-size:12px;padding:3px 8px;border-radius:99px;background:#2b2e35;color:var(--mut);margin-left:6px}.tag.ed{background:var(--yel);color:#111}
 .toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#c00;color:#fff;padding:10px 16px;border-radius:10px;display:none}
 </style>
 </head>
@@ -84,8 +89,15 @@ iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#2f6b
 </section>
 
 <section id="tabTeams" hidden>
+<div class="card" id="teamList">
+  <div class="lbl">All clubs start on their default colours. Tap Edit to change one.</div>
+  <div class="clubs" id="clubs"></div>
+  <button id="resetAll" style="width:100%;margin-top:10px">Reset all clubs to default</button>
+</div>
+<div id="editor" hidden>
+<button id="edBack" style="margin-bottom:12px">← All clubs</button>
 <div class="card">
-  <div class="lbl">Club to edit</div>
+  <div class="lbl">Editing</div>
   <select id="edTeam" aria-label="Club to edit" style="width:100%"></select>
   <div class="lbl" style="margin-top:12px">Jersey stripes (used by the striped goal wipe)</div>
   <div class="jersey" id="jPrev"><div></div><div></div><div></div></div>
@@ -99,6 +111,7 @@ iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#2f6b
   <div id="styleRows"></div>
   <div class="row" style="margin-top:6px"><button class="grow primary" id="edPreview">Preview goal</button><button id="edReset">Reset club</button></div>
   <div class="lbl" style="margin-top:8px">Changes go live and are saved on this phone. Preview plays only in the preview box below, not on air.</div>
+</div>
 </div>
 </section>
 
@@ -189,7 +202,7 @@ iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#2f6b
 
   // ---------- Teams tab ----------
   const tabs = { Match: $("tabMatch"), Teams: $("tabTeams") };
-  for (const k of Object.keys(tabs)) $("tabBtn" + k).onclick = () => { for (const j of Object.keys(tabs)) { tabs[j].hidden = j !== k; $("tabBtn" + j).setAttribute("aria-selected", String(j === k)); } };
+  for (const k of Object.keys(tabs)) $("tabBtn" + k).onclick = () => { if (k === "Teams") { $("editor").hidden = true; $("teamList").hidden = false; renderList(); } for (const j of Object.keys(tabs)) { tabs[j].hidden = j !== k; $("tabBtn" + j).setAttribute("aria-selected", String(j === k)); } };
   try { const saved = JSON.parse(localStorage.getItem("bslTeams") || "{}"); if (saved && typeof saved === "object") state.teams = saved; } catch (e) {}
   $("edTeam").innerHTML = $("home").innerHTML;
   const COLS = [["main", "Main"], ["accent", "Accent"], ["text", "Text"]], STR = ["Top", "Middle", "Bottom"];
@@ -199,7 +212,18 @@ iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#2f6b
   $("colorRows").innerHTML = COLS.map(([k, l]) => colorRow("co" + k, l)).join("");
   $("styleRows").innerHTML = STYLES.map(([k, l, opts]) => '<div class="srow"><label for="sy' + k + '">' + l + '</label><select id="sy' + k + '">' + opts.map((o) => '<option>' + o + '</option>').join("") + '</select></div>').join("");
   let edCode = state.home;
+  const isEdited = (c) => !!(state.teams && state.teams[c]);
+  function renderList() {
+    $("clubs").innerHTML = Object.keys(TEAMS).map((c) => { const t = teamOf(c, state.teams);
+      return '<div class="club"><div class="sw">' + t.stripes.map((x) => '<i style="background:' + x + '"></i>').join("") + '</div><div><b>' + c + '<span class="tag' + (isEdited(c) ? ' ed">Edited' : '">Default') + '</span></b><small>' + TEAMS[c].name + '</small></div><button data-c="' + c + '">Edit</button></div>'; }).join("");
+    $("clubs").querySelectorAll("button[data-c]").forEach((b) => { b.onclick = () => openEditor(b.dataset.c); });
+  }
+  function openEditor(c) { edCode = c; $("teamList").hidden = true; $("editor").hidden = false; renderEditor(); scrollTo(0, 0); }
+  $("edBack").onclick = () => { $("editor").hidden = true; $("teamList").hidden = false; renderList(); };
+  $("resetAll").onclick = () => { if ($("resetAll").dataset.sure !== "1") { $("resetAll").dataset.sure = "1"; $("resetAll").textContent = "Tap again to reset all 13 clubs"; setTimeout(() => { $("resetAll").dataset.sure = ""; $("resetAll").textContent = "Reset all clubs to default"; }, 3000); return; }
+    state.teams = {}; try { localStorage.setItem("bslTeams", "{}"); } catch (e) {} $("resetAll").dataset.sure = ""; $("resetAll").textContent = "Reset all clubs to default"; send(); };
   function renderEditor() {
+    renderList();
     if (document.activeElement && /^(st|co)\w+H$/.test(document.activeElement.id)) return;   // don't fight the keyboard
     const t = teamOf(edCode, state.teams);
     $("edTeam").value = edCode;

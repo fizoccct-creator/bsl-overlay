@@ -11,8 +11,6 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden;width:100%;h
 body.preview{background:#2f6b3a}
 #stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;font-family:Arimo,Arial,Helvetica,sans-serif;font-weight:700}
 .abs{position:absolute}
-#bug{transition:opacity .35s ease,transform .35s cubic-bezier(.2,.8,.2,1)}
-#bug.hidden{opacity:0;transform:translateY(-24px)}
 .bar{top:68px;width:240px;height:64px;overflow:hidden}
 .slash{top:0;height:64px;transform:skewX(20deg)}
 .box{top:68px;width:64px;height:64px;background:#fff}
@@ -36,8 +34,8 @@ body.preview{background:#2f6b3a}
 <body>
 <div id="stage">
   <div id="bug">
-    <div class="abs" id="tab"><span id="clock">00:00</span></div>
-    <div class="abs" id="added">+0</div>
+    <div class="abs" id="body" style="left:0;top:0;width:1920px;height:1080px">
+    <div class="abs" id="tabGrp" style="left:0;top:0;width:1920px;height:1080px"><div class="abs" id="tab"><span id="clock">00:00</span></div><div class="abs" id="added">+0</div></div>
     <div class="abs bar" id="homeBar" style="left:68px"><div class="abs slash" id="hS1" style="left:16px;width:16px"></div><div class="abs slash" id="hS2" style="left:39px;width:10px;background:#0a0a0a"></div></div>
     <div class="abs bar" id="awayBar" style="left:532px"><div class="abs slash" id="aS1" style="left:191px;width:10px;background:#0a0a0a"></div><div class="abs slash" id="aS2" style="left:208px;width:16px"></div></div>
     <div class="abs box" style="left:308px"></div><div class="abs box" style="left:468px"></div>
@@ -47,8 +45,11 @@ body.preview{background:#2f6b3a}
     <div class="abs" id="matte"><div class="abs band" id="b0"></div><div class="abs band" id="b1"></div><div class="abs band" id="b2"></div><div class="abs wipe" id="wAcc"></div><div class="abs wipe" id="wMain"></div><div class="abs wipe" id="wMain2"></div><div class="abs" id="sheen"></div></div>
     <div class="abs code" id="scorerCode" style="left:124px;opacity:0">WIJ</div>
     <div class="abs tile" id="t0">G</div><div class="abs tile" id="t1">O</div><div class="abs tile" id="t2">A</div><div class="abs tile" id="t3">L</div>
-    <img class="abs" id="badge" src="assets/bsl.png" alt="">
-    <div class="abs" id="crest"><div id="crestIn"><img id="crestImg" src="" alt=""></div></div>
+    </div>
+    <div class="abs" id="center" style="left:0;top:0;width:1920px;height:1080px;transform-origin:420px 100px">
+      <img class="abs" id="badge" src="assets/bsl.png" alt="">
+      <div class="abs" id="crest"><div id="crestIn"><img id="crestImg" src="" alt=""></div></div>
+    </div>
   </div>
 </div>
 <div id="status">Reconnecting…</div>
@@ -78,12 +79,36 @@ body.preview{background:#2f6b3a}
   function render() {
     paintTeams();
     if (!animating) paintScores();
-    $("bug").classList.toggle("hidden", !state.show);
+    if (state.show !== shown) showHide(state.show, booted);
     const ad = $("added"); ad.style.display = state.added > 0 ? "flex" : "none"; ad.textContent = "+" + state.added;
   }
   function tick() { const e = anchor.run ? anchor.base + (Date.now() - anchor.at) / 1000 : anchor.base; $("clock").textContent = fmtClock(e); }
   setInterval(tick, 200);
 
+  // ---- show / hide: BSL badge first, then the bars unfold from it, then the clock tab ----
+  let shown = null, booted = false;
+  const OPEN = "inset(0px 1140px 0px 60px)", SHUT = "inset(0px 1500px 0px 420px)";   // open = scorebug bounds, so both sides unfold evenly   // closed = zero-width slit at the badge
+  function showHide(on, animate) {
+    shown = on;
+    const els = [$("center"), $("body"), $("tabGrp")];
+    els.forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+    const o = { fill: "forwards", easing: "cubic-bezier(.2,.8,.2,1)" }, ob = { fill: "both", easing: "cubic-bezier(.2,.8,.2,1)" };
+    if (!animate) {
+      $("center").animate([{ transform: on ? "scale(1)" : "scale(0)" }], Object.assign({ duration: 1 }, o));
+      $("body").animate([{ clipPath: on ? OPEN : SHUT, opacity: on ? 1 : 0 }], Object.assign({ duration: 1 }, o));
+      $("tabGrp").animate([{ transform: "translateY(0)", opacity: on ? 1 : 0 }], Object.assign({ duration: 1 }, o));
+      return;
+    }
+    if (on) {
+      $("center").animate([{ transform: "scale(0) rotate(-200deg)" }, { transform: "scale(1.18) rotate(12deg)", offset: .7 }, { transform: "scale(1) rotate(0deg)" }], Object.assign({ duration: 520 }, ob));
+      $("body").animate([{ clipPath: SHUT, opacity: 0 }, { clipPath: SHUT, opacity: 1, offset: .04 }, { clipPath: OPEN, opacity: 1 }], Object.assign({ duration: 520, delay: 380 }, ob));
+      $("tabGrp").animate([{ transform: "translateY(-44px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], Object.assign({ duration: 320, delay: 820 }, ob));
+    } else {
+      $("tabGrp").animate([{ transform: "translateY(0)", opacity: 1 }, { transform: "translateY(-44px)", opacity: 0 }], Object.assign({ duration: 220 }, ob));
+      $("body").animate([{ clipPath: OPEN, opacity: 1 }, { clipPath: SHUT, opacity: 1, offset: .94 }, { clipPath: SHUT, opacity: 0 }], Object.assign({}, ob, { duration: 420, delay: 160, easing: "cubic-bezier(.6,0,.8,.2)" }));
+      $("center").animate([{ transform: "scale(1) rotate(0deg)" }, { transform: "scale(1.12) rotate(-10deg)", offset: .3 }, { transform: "scale(0) rotate(160deg)" }], Object.assign({}, ob, { duration: 380, delay: 520, easing: "cubic-bezier(.5,0,.75,0)" }));
+    }
+  }
   // ---- goal animation (frames at 30 fps, 105 frames = 3.5 s) ----
   const D = 3500, E = "cubic-bezier(.25,.8,.25,1)";
   function kf(list, fn) { return list.map(([f, v]) => Object.assign({ offset: f / 105, easing: E }, fn(v))); }
@@ -152,7 +177,7 @@ body.preview{background:#2f6b3a}
     state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), s);
     const lag = live ? 0 : Math.max(0, Date.now() / 1000 - (serverTime || Date.now() / 1000));
     anchor = { base: state.clock.base + (state.clock.run ? lag : 0), at: Date.now(), run: !!state.clock.run };
-    if (lastGoal !== null && live && state.goal.n !== lastGoal) playGoal(state.goal.side);
+    if (lastGoal !== null && live && state.goal.n !== lastGoal && state.show) playGoal(state.goal.side);
     lastGoal = state.goal.n;
     render(); tick();
   }
@@ -161,7 +186,8 @@ body.preview{background:#2f6b3a}
     let tOv = {}; try { tOv = JSON.parse(q.get("t") || "{}"); } catch (e) {}
     apply({ teams: tOv, home: q.get("home") || "WIJ", away: q.get("away") || "IND", hs: 1, as: 0, clock: { run: true, base: 2537 }, added: 0 }, 0, true);
     let n = 0; const codes = Object.keys(TEAMS); const go = () => { n++; if (q.has("all")) { state.home = codes[(n - 1) % codes.length]; paintTeams(); state.goal = { side: "home", n }; } else state.goal = { side: n % 2 ? "home" : "away", n }; playGoal(state.goal.side); };
-    if (q.has("goal")) setTimeout(go, 300); else setInterval(go, 4500);
+    if (q.has("showhide")) { let v = true; setInterval(() => { v = !v; state.show = v; render(); }, 3000); }
+    else if (q.has("goal")) setTimeout(go, 300); else setInterval(go, 4500);
   } else {
     const ch = Sync.channel();
     if (!ch) { document.body.innerHTML = '<p style="font:20px Arial;color:#fff;background:#c00;padding:12px">Missing ?ch= channel in the overlay URL. Copy the link from the control page.</p>'; }
@@ -171,6 +197,8 @@ body.preview{background:#2f6b3a}
     }
   }
   render();
+  booted = true;
+  if (shown) { shown = null; render(); }      // play the intro once on load
 }
 </script>
 </body>
