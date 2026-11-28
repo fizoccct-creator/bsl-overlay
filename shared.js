@@ -1,4 +1,4 @@
-window.APP_VER = "2026.11.28-4";   // bump on every update: open overlays reload themselves when the control page is newer
+window.APP_VER = "2026.11.28-5";   // bump on every update: open overlays reload themselves when the control page is newer
 // Shared data + live sync for the BSL overlay (overlay.html) and phone control (control.html).
 // fx = goal style per club. wipe: slash|split|drop|stripes|iris  tiles: flip|drop|spin|pop  crest: pop|spin|drop|flip  extra: sheen|pulse
 window.TEAMS = {

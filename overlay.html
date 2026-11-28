@@ -16,6 +16,8 @@ body.preview{background:#2f6b3a}
 .box{top:68px;width:64px;height:64px;background:#fff}
 .num{top:68px;width:64px;height:64px;display:flex;align-items:center;justify-content:center;color:#0a0a0a;font-size:46px;line-height:1}
 .code{top:68px;width:180px;height:64px;display:flex;align-items:center;justify-content:center;font-size:44px;letter-spacing:2.6px;line-height:1}
+.tc{top:77px;width:46px;height:46px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center}
+.tc img{width:36px;height:36px;object-fit:contain}
 #tab{left:345px;top:138px;width:150px;height:40px;background:#0a0a0a;border-top:4px solid #F2D600;box-sizing:border-box;color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;padding-top:2px}
 #added{left:497px;top:138px;height:40px;padding:0 10px;background:#F2D600;color:#0a0a0a;font-size:22px;display:none;align-items:center}
 #badge{left:368px;top:48px;width:104px;height:104px}
@@ -40,10 +42,11 @@ body.preview{background:#2f6b3a}
     <div class="abs bar" id="awayBar" style="left:532px"><div class="abs slash" id="aS1" style="left:191px;width:10px;background:#0a0a0a"></div><div class="abs slash" id="aS2" style="left:208px;width:16px"></div></div>
     <div class="abs box" style="left:308px"></div><div class="abs box" style="left:468px"></div>
     <div class="abs num" id="hs" style="left:308px">0</div><div class="abs num" id="as" style="left:468px">0</div>
-    <div class="abs code" id="awayCode" style="left:540px">IND</div>
-    <div class="abs code" id="homeCodeLow" style="left:124px">WIJ</div>
+    <div class="abs code" id="awayCode" style="left:560px">IND</div>
+    <div class="abs code" id="homeCodeLow" style="left:100px">WIJ</div>
+    <div class="abs tc" id="homeCrest" style="left:253px"><img id="homeCrestImg" src="" alt=""></div><div class="abs tc" id="awayCrest" style="left:541px"><img id="awayCrestImg" src="" alt=""></div>
     <div class="abs" id="matte"><div class="abs band" id="b0"></div><div class="abs band" id="b1"></div><div class="abs band" id="b2"></div><div class="abs wipe" id="wAcc"></div><div class="abs wipe" id="wMain"></div><div class="abs wipe" id="wMain2"></div><div class="abs" id="sheen"></div></div>
-    <div class="abs code" id="scorerCode" style="left:124px;opacity:0">WIJ</div>
+    <div class="abs code" id="scorerCode" style="left:100px;opacity:0">WIJ</div>
     <div class="abs tile" id="t0">G</div><div class="abs tile" id="t1">O</div><div class="abs tile" id="t2">A</div><div class="abs tile" id="t3">L</div>
     </div>
     <div class="abs" id="center" style="left:0;top:0;width:1920px;height:1080px;transform-origin:420px 100px">
@@ -53,7 +56,7 @@ body.preview{background:#2f6b3a}
   </div>
 </div>
 <div id="status">Reconnecting…</div>
-<script src="shared.js?v=2026.11.28-4"></script>
+<script src="shared.js?v=2026.11.28-5"></script>
 <script>
 {
   const $ = (id) => document.getElementById(id);
@@ -75,6 +78,7 @@ body.preview{background:#2f6b3a}
     $("awayBar").style.background = a.main; $("aS2").style.background = a.accent;
     $("homeCodeLow").textContent = state.home; $("homeCodeLow").style.color = h.text;
     $("awayCode").textContent = state.away; $("awayCode").style.color = a.text;
+    $("homeCrestImg").src = "assets/crests/" + state.home + ".png"; $("awayCrestImg").src = "assets/crests/" + state.away + ".png";
   }
   function paintScores() { $("hs").textContent = String(state.hs); $("as").textContent = String(state.as); }
   function render() {
@@ -120,7 +124,7 @@ body.preview{background:#2f6b3a}
     animating = true;
     $("wMain").style.background = t.main; $("wAcc").style.background = t.accent; $("wMain").style.opacity = 1;
     $("crestIn").style.borderColor = t.main; $("crestImg").src = "assets/crests/" + scorer + ".png";
-    const sc = $("scorerCode"); sc.textContent = scorer; sc.style.color = t.text; sc.style.left = (away ? 540 : 124) + "px";
+    const sc = $("scorerCode"); sc.textContent = scorer; sc.style.color = t.text; sc.style.left = (away ? 560 : 100) + "px";
     const xs = away ? [131, 177, 223, 269] : [571, 617, 663, 709];
     [0, 1, 2, 3].forEach((i) => { const el = $("t" + i); el.style.left = (xs[i] - 20) + "px"; el.style.color = lum(t.main) > 0.5 ? t.accent : t.main; });
     const fx = t.fx || { wipe: "slash", tiles: "flip", crest: "pop", extra: "sheen" };
