@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BSL Scorebug Overlay</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Arimo:wght@700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;padding:0;background:transparent;overflow:hidden;width:100%;height:100%}
+body.preview{background:#2f6b3a}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;font-family:Arimo,Arial,Helvetica,sans-serif;font-weight:700}
+.abs{position:absolute}
+#bug{transition:opacity .35s ease,transform .35s cubic-bezier(.2,.8,.2,1)}
+#bug.hidden{opacity:0;transform:translateY(-24px)}
+.bar{top:68px;width:240px;height:64px;overflow:hidden}
+.slash{top:0;height:64px;transform:skewX(20deg)}
+.box{top:68px;width:64px;height:64px;background:#fff}
+.num{top:68px;width:64px;height:64px;display:flex;align-items:center;justify-content:center;color:#0a0a0a;font-size:46px;line-height:1}
+.code{top:68px;width:180px;height:64px;display:flex;align-items:center;justify-content:center;font-size:44px;letter-spacing:2.6px;line-height:1}
+#tab{left:345px;top:138px;width:150px;height:40px;background:#0a0a0a;border-top:4px solid #F2D600;box-sizing:border-box;color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;padding-top:2px}
+#added{left:497px;top:138px;height:40px;padding:0 10px;background:#F2D600;color:#0a0a0a;font-size:22px;display:none;align-items:center}
+#badge{left:368px;top:48px;width:104px;height:104px}
+#matte{left:68px;top:68px;width:704px;height:64px;overflow:hidden}
+.wipe{left:0;top:0;width:760px;height:64px;transform:translateX(-900px) skewX(20deg)}
+#sheen{left:0;top:0;width:34px;height:64px;background:#fff;opacity:.45;transform:translateX(-200px) skewX(20deg)}
+.tile{top:75px;width:40px;height:50px;background:#fff;border-radius:4px;transform:scaleY(0);display:flex;align-items:center;justify-content:center;font-size:36px;line-height:1}
+#crest{left:368px;top:48px;width:104px;height:104px;transform:scaleX(0)}
+#crestIn{width:104px;height:104px;border-radius:50%;background:#fff;box-sizing:border-box;border:5px solid #000;display:flex;align-items:center;justify-content:center}
+#crestIn img{width:76px;height:76px;object-fit:contain}
+#status{position:fixed;right:8px;bottom:8px;font:12px Arial;color:#fff;background:#c00;padding:4px 8px;border-radius:4px;display:none}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bug">
+    <div class="abs" id="tab"><span id="clock">00:00</span></div>
+    <div class="abs" id="added">+0</div>
+    <div class="abs bar" id="homeBar" style="left:68px"><div class="abs slash" id="hS1" style="left:16px;width:16px"></div><div class="abs slash" id="hS2" style="left:39px;width:10px;background:#0a0a0a"></div></div>
+    <div class="abs bar" id="awayBar" style="left:532px"><div class="abs slash" id="aS1" style="left:191px;width:10px;background:#0a0a0a"></div><div class="abs slash" id="aS2" style="left:208px;width:16px"></div></div>
+    <div class="abs box" style="left:308px"></div><div class="abs box" style="left:468px"></div>
+    <div class="abs num" id="hs" style="left:308px">0</div><div class="abs num" id="as" style="left:468px">0</div>
+    <div class="abs code" id="awayCode" style="left:540px">IND</div>
+    <div class="abs code" id="homeCodeLow" style="left:124px">WIJ</div>
+    <div class="abs" id="matte"><div class="abs wipe" id="wAcc"></div><div class="abs wipe" id="wMain"></div><div class="abs" id="sheen"></div></div>
+    <div class="abs code" id="scorerCode" style="left:124px;opacity:0">WIJ</div>
+    <div class="abs tile" id="t0">G</div><div class="abs tile" id="t1">O</div><div class="abs tile" id="t2">A</div><div class="abs tile" id="t3">L</div>
+    <img class="abs" id="badge" src="assets/bsl.png" alt="">
+    <div class="abs" id="crest"><div id="crestIn"><img id="crestImg" src="" alt=""></div></div>
+  </div>
+</div>
+<div id="status">Reconnecting…</div>
+<script src="shared.js"></script>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  if (q.has("preview")) document.body.classList.add("preview");
+  const fit = () => { $("stage").style.transform = "scale(" + (window.innerWidth / 1920) + ")"; };
+  addEventListener("resize", fit); fit();
+
+  let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  let anchor = { base: 0, at: Date.now(), run: false };
+  let lastGoal = null, animating = false;
+
+  function team(c) { return TEAMS[c] || TEAMS.KAS; }
+  function paintTeams() {
+    const h = team(state.home), a = team(state.away);
+    $("homeBar").style.background = h.main; $("hS1").style.background = h.accent;
+    $("awayBar").style.background = a.main; $("aS2").style.background = a.accent;
+    $("homeCodeLow").textContent = state.home; $("homeCodeLow").style.color = h.text;
+    $("awayCode").textContent = state.away; $("awayCode").style.color = a.text;
+  }
+  function paintScores() { $("hs").textContent = String(state.hs); $("as").textContent = String(state.as); }
+  function render() {
+    paintTeams();
+    if (!animating) paintScores();
+    $("bug").classList.toggle("hidden", !state.show);
+    const ad = $("added"); ad.style.display = state.added > 0 ? "flex" : "none"; ad.textContent = "+" + state.added;
+  }
+  function tick() { const e = anchor.run ? anchor.base + (Date.now() - anchor.at) / 1000 : anchor.base; $("clock").textContent = fmtClock(e); }
+  setInterval(tick, 200);
+
+  // ---- goal animation (frames at 30 fps, 105 frames = 3.5 s) ----
+  const D = 3500, E = "cubic-bezier(.25,.8,.25,1)";
+  function kf(list, fn) { return list.map(([f, v]) => Object.assign({ offset: f / 105, easing: E }, fn(v))); }
+  function playGoal(side) {
+    const scorer = side === "away" ? state.away : state.home, t = team(scorer), away = side === "away";
+    const M = (x) => away ? 840 - x : x;                         // mirror around scorebug centre (x 420)
+    const tx = (c, w) => c - 68 - w / 2;                          // centre -> translateX inside the matte
+    animating = true;
+    $("wMain").style.background = t.main; $("wAcc").style.background = t.accent;
+    $("crestIn").style.borderColor = t.main; $("crestImg").src = "assets/crests/" + scorer + ".png";
+    const sc = $("scorerCode"); sc.textContent = scorer; sc.style.color = t.text; sc.style.left = (away ? 540 : 124) + "px";
+    const xs = away ? [131, 177, 223, 269] : [571, 617, 663, 709];
+    [0, 1, 2, 3].forEach((i) => { const el = $("t" + i); el.style.left = (xs[i] - 20) + "px"; el.style.color = t.main; });
+    const wipe = (el, c0, c1, c2, f) => el.animate(kf([[0, c0], [f[0], c0], [f[1], c1], [f[2], c1], [f[3], c2], [105, c2]], (c) => ({ transform: "translateX(" + tx(c, 760) + "px) skewX(20deg)" })), { duration: D });
+    wipe($("wAcc"), M(-340), M(480), M(1300), [8, 15, 64, 72]);
+    wipe($("wMain"), M(-400), M(420), M(1240), [8, 15, 64, 72]);
+    $("sheen").animate(kf([[0, M(-60)], [30, M(-60)], [44, M(900)], [105, M(900)]], (c) => ({ transform: "translateX(" + tx(c, 34) + "px) skewX(20deg)" })), { duration: D });
+    sc.animate(kf([[0, 0], [11, 0], [12, 1], [70, 1], [71, 0], [105, 0]], (o) => ({ opacity: o })), { duration: D });
+    $("badge").animate(kf([[0, [1, 1]], [4, [1, 1]], [6, [1.08, 1.08]], [10, [0, 1]], [70, [0, 1]], [74, [1.1, .95]], [78, [1, 1]], [105, [1, 1]]], (s) => ({ transform: "scale(" + s[0] + "," + s[1] + ")" })), { duration: D });
+    $("crest").animate(kf([[0, [0, 1]], [10, [0, 1]], [14, [1.15, .92]], [17, [.96, 1.04]], [20, [1, 1]], [66, [1, 1]], [70, [0, 1]], [105, [0, 1]]], (s) => ({ transform: "scale(" + s[0] + "," + s[1] + ")" })), { duration: D });
+    $("crestIn").animate(kf([[0, 0], [16, -8], [20, 5], [24, -2], [28, 0], [105, 0]], (r) => ({ transform: "rotate(" + r + "deg)" })), { duration: D });
+    [0, 1, 2, 3].forEach((i) => { const a = 16 + 3 * i, o = 56 + 2 * i;
+      $("t" + i).animate(kf([[0, 0], [a, 0], [a + 4, 1.18], [a + 7, 1], [o, 1], [o + 4, 0], [105, 0]], (s) => ({ transform: "scaleY(" + s + ")" })), { duration: D }); });
+    setTimeout(paintScores, 72 / 30 * 1000);                        // new score appears as the wipe clears
+    setTimeout(() => { animating = false; paintScores(); }, D);
+  }
+
+  function apply(s, serverTime, live) {
+    state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), s);
+    const lag = live ? 0 : Math.max(0, Date.now() / 1000 - (serverTime || Date.now() / 1000));
+    anchor = { base: state.clock.base + (state.clock.run ? lag : 0), at: Date.now(), run: !!state.clock.run };
+    if (lastGoal !== null && live && state.goal.n !== lastGoal) playGoal(state.goal.side);
+    lastGoal = state.goal.n;
+    render(); tick();
+  }
+
+  if (q.has("demo")) {                                              // local test: loops home and away goals
+    apply({ home: q.get("home") || "WIJ", away: q.get("away") || "IND", hs: 1, as: 0, clock: { run: true, base: 2537 }, added: 0 }, 0, true);
+    let n = 0; const go = () => { n++; state.goal = { side: n % 2 ? "home" : "away", n }; playGoal(state.goal.side); };
+    if (q.has("goal")) setTimeout(go, 300); else setInterval(go, 4500);
+  } else {
+    const ch = Sync.channel();
+    if (!ch) { document.body.innerHTML = '<p style="font:20px Arial;color:#fff;background:#c00;padding:12px">Missing ?ch= channel in the overlay URL. Copy the link from the control page.</p>'; }
+    else {
+      Sync.latest(ch).then((r) => { if (r) apply(r.state, r.time, false); else { lastGoal = 0; render(); } });
+      Sync.subscribe(ch, (s, t) => apply(s, t, true), (ok) => { if (q.has("preview")) $("status").style.display = ok ? "none" : "block"; });
+    }
+  }
+  render();
+}
+</script>
+</body>
+</html>

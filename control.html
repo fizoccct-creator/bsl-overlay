@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>BSL Scorebug Control</title>
+<link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&family=Oswald:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e0f12;--card:#191b20;--line:#2b2e35;--ink:#f3f3f4;--mut:#9a9ca3;--red:#CC0000;--yel:#EAE200}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Arimo,Arial,sans-serif;padding:12px 12px 40px;max-width:720px;margin-inline:auto}
+h1{font:600 22px Oswald,Arial;margin:4px 0 10px;display:flex;align-items:center;gap:10px}
+.dot{width:12px;height:12px;border-radius:50%;background:#c00;flex:none}.dot.ok{background:#2ecc71}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.lbl{font-size:13px;color:var(--mut);margin-bottom:6px}
+.row{display:flex;gap:10px;align-items:center}.grow{flex:1}
+select,button,input{font:inherit;color:var(--ink);background:#23262d;border:1px solid var(--line);border-radius:10px;min-height:48px;padding:0 12px}
+button{font-weight:700;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.97)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.side{display:grid;gap:8px}
+.score{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.big{font:600 64px/1 Oswald,Arial;min-width:70px;text-align:center}
+.goal{min-height:64px;font-size:20px;color:#fff;border:0}
+.clock{font:600 56px/1 Oswald,Arial;text-align:center;margin:6px 0 12px;font-variant-numeric:tabular-nums}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.primary{background:var(--red);border-color:var(--red);color:#fff;font-size:20px}
+.on{background:var(--yel);color:#111;border-color:var(--yel)}
+.link{font-size:13px;word-break:break-all;color:var(--mut);margin:6px 0}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#2f6b3a;display:block}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#c00;color:#fff;padding:10px 16px;border-radius:10px;display:none}
+</style>
+</head>
+<body>
+<h1><span class="dot" id="dot"></span>BSL Scorebug Control</h1>
+
+<div class="card">
+  <div class="teams">
+    <div class="side">
+      <div class="lbl">Home</div>
+      <select id="home" aria-label="Home team"></select>
+      <div class="score"><button id="hMinus" aria-label="Home minus one">−1</button><div class="big" id="hScore">0</div><button id="hPlus" aria-label="Home plus one">+1</button></div>
+      <button class="goal" id="hGoal">GOAL</button>
+    </div>
+    <div class="side">
+      <div class="lbl">Away</div>
+      <select id="away" aria-label="Away team"></select>
+      <div class="score"><button id="aMinus" aria-label="Away minus one">−1</button><div class="big" id="aScore">0</div><button id="aPlus" aria-label="Away plus one">+1</button></div>
+      <button class="goal" id="aGoal">GOAL</button>
+    </div>
+  </div>
+  <div class="lbl" style="margin-top:10px">GOAL adds 1 and plays the animation. +1 / −1 change the score silently.</div>
+</div>
+
+<div class="card">
+  <div class="lbl">Match clock</div>
+  <div class="clock" id="clock">00:00</div>
+  <button class="primary" id="startStop" style="width:100%;margin-bottom:8px">Start</button>
+  <div class="grid3" style="margin-bottom:8px">
+    <button id="k0">Kick-off 0:00</button><button id="k45">2nd half 45:00</button><button id="kSet">Set time…</button>
+  </div>
+  <div class="grid3">
+    <button id="m10">−10 s</button><button id="p10">+10 s</button><button id="p1m">+1 min</button>
+  </div>
+  <div class="row" style="margin-top:12px"><div class="grow lbl" style="margin:0">Added time <b id="addedV" style="color:var(--ink)">off</b></div><button id="addM" aria-label="Less added time">−</button><button id="addP" aria-label="More added time">+</button></div>
+</div>
+
+<div class="card">
+  <div class="row"><div class="grow"><div class="lbl" style="margin:0">Scorebug on screen</div></div><button id="show" class="on">Showing</button></div>
+</div>
+
+<div class="card">
+  <div class="lbl">Preview (what YoloBox shows)</div>
+  <iframe id="preview" title="Overlay preview"></iframe>
+  <div class="lbl" style="margin-top:12px">YoloBox Web URL overlay link</div>
+  <div class="link" id="ovLink"></div>
+  <div class="row"><button id="copy" class="grow">Copy overlay link</button><button id="newCh">New channel</button></div>
+  <div class="lbl" style="margin-top:8px">Keep this control page's address bookmarked — it carries the same channel code.</div>
+</div>
+<div class="toast" id="toast">Not sent — check internet</div>
+
+<script src="shared.js"></script>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  let ch = Sync.channel();
+  if (!ch) {                                     // first visit: make a private channel and put it in the URL
+    try { ch = localStorage.getItem("bslCh") || ""; } catch (e) {}
+    if (!ch) ch = "bsl-" + Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("");
+    history.replaceState(null, "", location.pathname + "?ch=" + ch);
+  }
+  try { localStorage.setItem("bslCh", ch); } catch (e) {}
+  const base = location.href.replace(/control\.html.*$/, "");
+  const ovUrl = base + "overlay.html?ch=" + ch;
+  $("ovLink").textContent = ovUrl;
+  $("preview").src = ovUrl + "&preview=1";
+
+  const me = Math.random().toString(36).slice(2, 10);
+  let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  let anchor = { base: 0, at: Date.now() };
+  const elapsed = () => state.clock.run ? anchor.base + (Date.now() - anchor.at) / 1000 : anchor.base;
+
+  for (const id of ["home", "away"]) $(id).innerHTML = Object.keys(TEAMS).map((k) => '<option value="' + k + '">' + k + " · " + TEAMS[k].name + "</option>").join("");
+
+  function render() {
+    $("home").value = state.home; $("away").value = state.away;
+    $("hScore").textContent = state.hs; $("aScore").textContent = state.as;
+    $("hGoal").style.background = TEAMS[state.home].main; $("hGoal").style.color = TEAMS[state.home].text;
+    $("aGoal").style.background = TEAMS[state.away].main; $("aGoal").style.color = TEAMS[state.away].text;
+    $("hGoal").textContent = "GOAL " + state.home; $("aGoal").textContent = "GOAL " + state.away;
+    $("startStop").textContent = state.clock.run ? "Pause clock" : "Start clock";
+    $("addedV").textContent = state.added > 0 ? "+" + state.added : "off";
+    $("show").textContent = state.show ? "Showing" : "Hidden"; $("show").classList.toggle("on", state.show);
+  }
+  setInterval(() => { $("clock").textContent = fmtClock(elapsed()); }, 200);
+
+  let sending = Promise.resolve();
+  function send() {
+    state.clock.base = elapsed(); anchor = { base: state.clock.base, at: Date.now() };
+    state.src = me; const snap = JSON.stringify(state);
+    render();
+    sending = sending.then(() => Sync.publish(ch, JSON.parse(snap))).then((ok) => { $("toast").style.display = ok ? "none" : "block"; });
+  }
+  const setClock = (secs, run) => { anchor = { base: secs, at: Date.now() }; state.clock.run = run; state.clock.base = secs; send(); };
+
+  $("home").onchange = (e) => { state.home = e.target.value; send(); };
+  $("away").onchange = (e) => { state.away = e.target.value; send(); };
+  $("hPlus").onclick = () => { state.hs++; send(); };
+  $("aPlus").onclick = () => { state.as++; send(); };
+  $("hMinus").onclick = () => { state.hs = Math.max(0, state.hs - 1); send(); };
+  $("aMinus").onclick = () => { state.as = Math.max(0, state.as - 1); send(); };
+  $("hGoal").onclick = () => { state.hs++; state.goal = { side: "home", n: state.goal.n + 1 }; send(); };
+  $("aGoal").onclick = () => { state.as++; state.goal = { side: "away", n: state.goal.n + 1 }; send(); };
+  $("startStop").onclick = () => { const e = elapsed(); state.clock.run = !state.clock.run; anchor = { base: e, at: Date.now() }; send(); };
+  $("k0").onclick = () => setClock(0, false);
+  $("k45").onclick = () => setClock(45 * 60, false);
+  $("kSet").onclick = () => { $("kSetBox").style.display = "flex"; $("kSetIn").focus(); };
+  $("m10").onclick = () => setClock(Math.max(0, elapsed() - 10), state.clock.run);
+  $("p10").onclick = () => setClock(elapsed() + 10, state.clock.run);
+  $("p1m").onclick = () => setClock(elapsed() + 60, state.clock.run);
+  $("addP").onclick = () => { state.added = Math.min(15, state.added + 1); send(); };
+  $("addM").onclick = () => { state.added = Math.max(0, state.added - 1); send(); };
+  $("show").onclick = () => { state.show = !state.show; send(); };
+  $("copy").onclick = async () => { try { await navigator.clipboard.writeText(ovUrl); $("copy").textContent = "Copied"; } catch (e) { $("copy").textContent = "Select the link above"; } setTimeout(() => $("copy").textContent = "Copy overlay link", 2000); };
+  $("newCh").onclick = () => { try { localStorage.removeItem("bslCh"); } catch (e) {} location.href = location.pathname; };
+
+  // "Set time" mini form
+  const box = document.createElement("div");
+  box.id = "kSetBox"; box.className = "row"; box.style.cssText = "display:none;margin-top:8px";
+  box.innerHTML = '<input id="kSetIn" class="grow" inputmode="numeric" placeholder="mm:ss e.g. 67:30" aria-label="Clock time"><button id="kSetOk">Set</button>';
+  $("k45").parentElement.after(box);
+  $("kSetOk").onclick = () => { const m = $("kSetIn").value.trim().match(/^(\d{1,3})(?::(\d{1,2}))?$/); if (!m) { $("kSetIn").value = ""; $("kSetIn").placeholder = "Use mm:ss"; return; } setClock(+m[1] * 60 + (+m[2] || 0), state.clock.run); box.style.display = "none"; };
+
+  // resume the live match after a reload, then keep in sync with other control devices
+  Sync.latest(ch).then((r) => {
+    if (r) { state = Object.assign(state, r.state); const lag = Math.max(0, Date.now() / 1000 - r.time); anchor = { base: state.clock.base + (state.clock.run ? lag : 0), at: Date.now() }; }
+    render();
+  });
+  Sync.subscribe(ch, (s) => { if (s.src === me) return; state = Object.assign(state, s); anchor = { base: s.clock.base, at: Date.now() }; render(); }, (ok) => $("dot").classList.toggle("ok", ok));
+  setInterval(() => { if (state.clock.run) send(); }, 60000);   // re-sync the running clock once a minute
+  render();
+}
+</script>
+</body>
+</html>
