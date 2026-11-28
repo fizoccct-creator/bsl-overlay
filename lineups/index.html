@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BSL Lineups Setup</title>
+<link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&family=Oswald:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e0f12;--card:#191b20;--line:#2b2e35;--ink:#f3f3f4;--mut:#9a9ca3;--red:#CC0000;--yel:#F2D600}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Arimo,Arial,sans-serif;padding:14px 14px 48px;max-width:1240px;margin-inline:auto}
+h1{font:600 24px Oswald,Arial;margin:4px 0 12px;display:flex;align-items:center;gap:10px}
+h2{font:600 18px Oswald,Arial;margin:0 0 10px}
+.dot{width:12px;height:12px;border-radius:50%;background:#c00;flex:none}.dot.ok{background:#2ecc71}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.lbl{font-size:13px;color:var(--mut)}
+button,select,input{font:inherit;color:var(--ink);background:#23262d;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px}
+button{font-weight:700;cursor:pointer}button:active{transform:scale(.98)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:1px}
+.primary{background:var(--red);border-color:var(--red);color:#fff}
+.on{background:var(--yel);color:#111;border-color:var(--yel)}
+#drop{border:2px dashed var(--line);border-radius:12px;padding:28px;text-align:center;cursor:pointer}
+#drop.over{border-color:var(--yel)}
+#status{margin-top:10px;font-size:14px;color:var(--yel);min-height:20px}
+.meta{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:12px}
+.meta label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:14px}
+table{width:100%;border-collapse:collapse}
+td{padding:4px 3px;vertical-align:middle}
+td.n input{width:58px;text-align:center}
+td.s input{width:100%}
+td.t select{width:72px}
+tr.flag td{background:rgba(242,214,0,.08)}
+tr.flag td:first-child{box-shadow:inset 3px 0 var(--yel)}
+.full{font-size:12px;color:var(--mut);padding-left:4px}
+.why{font-size:12px;color:var(--yel)}
+.sec{font-size:13px;color:var(--yel);margin:12px 0 4px;font-weight:700}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grow{flex:1}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#2f6b3a;display:block}
+.link{font-size:13px;word-break:break-all;color:var(--mut)}
+.warn{color:#ffb4b4;font-size:14px}
+</style>
+</head>
+<body>
+<h1><span class="dot" id="dot"></span>BSL Starting Lineups</h1>
+
+<div class="card">
+  <h2>1. Upload the pre-match report</h2>
+  <label id="drop" for="file"><b>Choose the PDF</b> or drop it here<br><span class="lbl">The BSL “Pre-match Report” — scanned or digital</span></label>
+  <input type="file" id="file" accept="application/pdf" hidden>
+  <div id="status"></div>
+</div>
+
+<div class="card" id="review" hidden>
+  <h2>2. Check the lineups</h2>
+  <div class="meta">
+    <label>Home<select id="homeSel"></select></label>
+    <label>Away<select id="awaySel"></select></label>
+    <label>Matchday<input id="md" inputmode="numeric" style="width:90px"></label>
+    <span class="lbl" id="flagNote"></span>
+  </div>
+  <div id="warns" class="warn"></div>
+  <div class="teams"><div id="homeBox"></div><div id="awayBox"></div></div>
+</div>
+
+<div class="card">
+  <h2>3. On air</h2>
+  <div class="row" style="margin-bottom:12px">
+    <button class="primary grow" id="send">Send lineups to overlay</button>
+    <button id="show" class="grow">Show on air</button>
+  </div>
+  <iframe id="preview" title="Overlay preview"></iframe>
+  <div class="lbl" style="margin-top:12px">YoloBox Web URL overlay link</div>
+  <div class="link" id="ovLink"></div>
+  <div class="row" style="margin-top:8px"><button id="copy" class="grow">Copy overlay link</button><button id="exportDb">Download player list</button></div>
+  <div class="lbl" style="margin-top:8px">Names you fix are remembered on this device for every future match. Download the player list now and then and send it to Claude to save it for all devices.</div>
+</div>
+
+<script src="../shared.js?v=2026.11.28-6"></script>
+<script src="reader.js"></script>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // channel (separate from the scorebug)
+  let ch = Sync.channel();
+  if (!ch) { try { ch = localStorage.getItem("bslLineupCh") || ""; } catch (e) {}
+    if (!ch) ch = "bslxi-" + Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("");
+    history.replaceState(null, "", location.pathname + "?ch=" + ch); }
+  try { localStorage.setItem("bslLineupCh", ch); } catch (e) {}
+  const base = location.href.replace(/(index\.html)?\?.*$/, "");
+  const ovUrl = base + "lineup.html?ch=" + ch;
+  $("ovLink").textContent = ovUrl; $("preview").src = ovUrl + "&preview=1";
+
+  // player list = repo file + this device's corrections
+  let db = { players: {}, coaches: {} };
+  const local = () => { try { return JSON.parse(localStorage.getItem("bslPlayers") || "{}"); } catch (e) { return {}; } };
+  fetch("players.json", { cache: "no-store" }).then((r) => r.json()).then((d) => { const l = local(); db = { players: Object.assign({}, d.players, l.players), coaches: Object.assign({}, d.coaches, l.coaches) }; }).catch(() => {});
+  function remember() {
+    const l = local(); l.players = l.players || {}; l.coaches = l.coaches || {};
+    for (const side of ["home", "away"]) { const code = lineup[side].code;
+      for (const p of [...lineup[side].xi, ...lineup[side].subs]) if (p.id) { l.players[p.id] = { team: code, name: p.name, short: p.short, no: p.no }; db.players[p.id] = l.players[p.id]; }
+      if (lineup[side].coach) { l.coaches[code] = lineup[side].coach; db.coaches[code] = lineup[side].coach; } }
+    try { localStorage.setItem("bslPlayers", JSON.stringify(l)); } catch (e) {}
+  }
+
+  for (const id of ["homeSel", "awaySel"]) $(id).innerHTML = '<option value="">Pick club</option>' + Object.keys(TEAMS).map((k) => '<option value="' + k + '">' + k + " · " + esc(TEAMS[k].name) + "</option>").join("");
+  let lineup = null, shown = false, sentOnce = false;
+
+  // upload
+  const drop = $("drop");
+  ["dragover", "dragenter"].forEach((e) => drop.addEventListener(e, (ev) => { ev.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((e) => drop.addEventListener(e, () => drop.classList.remove("over")));
+  drop.addEventListener("drop", (ev) => { ev.preventDefault(); if (ev.dataTransfer.files[0]) go(ev.dataTransfer.files[0]); });
+  $("file").onchange = (ev) => { if (ev.target.files[0]) go(ev.target.files[0]); };
+  async function go(file) {
+    if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) { $("status").textContent = "That isn't a PDF. Choose the pre-match report PDF."; return; }
+    $("status").textContent = "Starting…";
+    try {
+      const r = await Reader.read(file, db, (s) => { $("status").textContent = s; });
+      lineup = r; $("review").hidden = false; draw();
+      const n = [...r.home.xi, ...r.home.subs, ...r.away.xi, ...r.away.subs].filter((p) => p.check).length;
+      $("status").textContent = "Read " + (r.home.xi.length + r.home.subs.length + r.away.xi.length + r.away.subs.length) + " players." + (n ? " " + n + " highlighted for a quick check." : " Everything matched your player list.");
+    } catch (e) { $("status").textContent = "Couldn't read that file: " + e.message; }
+  }
+
+  // review tables
+  function draw() {
+    $("homeSel").value = lineup.home.code; $("awaySel").value = lineup.away.code; $("md").value = lineup.matchday || "";
+    $("warns").textContent = lineup.warnings.join(" ");
+    for (const side of ["home", "away"]) {
+      const d = lineup[side], t = TEAMS[d.code];
+      const rowHtml = (p, i, sec) => '<tr class="' + (p.check ? "flag" : "") + '" data-s="' + side + '" data-sec="' + sec + '" data-i="' + i + '">'
+        + '<td class="n"><input data-f="no" inputmode="numeric" value="' + esc(p.no ?? "") + '" aria-label="Shirt number"></td>'
+        + '<td class="s"><input data-f="short" value="' + esc(p.short) + '" aria-label="Name on air"><div class="full">' + esc(p.name) + (p.check ? ' <span class="why">· ' + esc(p.why) + '</span>' : "") + '</div></td>'
+        + (sec === "xi" ? '<td class="t"><select data-f="tag" aria-label="Role"><option value="">—</option><option' + (p.tag === "GK" ? " selected" : "") + '>GK</option><option' + (p.tag === "C" ? " selected" : "") + '>C</option></select></td>' : "<td></td>") + '</tr>';
+      $(side + "Box").innerHTML = '<h2><span style="display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:8px;background:' + (t ? t.main : "#555") + '"></span>' + esc(t ? t.name : "Pick the " + side + " club") + '</h2>'
+        + '<div class="sec">STARTING XI (' + d.xi.length + ')</div><table>' + d.xi.map((p, i) => rowHtml(p, i, "xi")).join("") + '</table>'
+        + '<div class="sec">SUBSTITUTES (' + d.subs.length + ')</div><table>' + d.subs.map((p, i) => rowHtml(p, i, "subs")).join("") + '</table>'
+        + '<div class="sec">HEAD COACH</div><input data-coach="' + side + '" value="' + esc(d.coach) + '" style="width:100%" aria-label="Head coach">';
+    }
+    const n = [...lineup.home.xi, ...lineup.home.subs, ...lineup.away.xi, ...lineup.away.subs].filter((p) => p.check).length;
+    $("flagNote").textContent = n ? "Yellow rows: please check" : "";
+  }
+  document.addEventListener("input", (ev) => {
+    const el = ev.target;
+    if (el.dataset.coach) { lineup[el.dataset.coach].coach = el.value.toUpperCase(); return; }
+    const tr = el.closest("tr[data-s]"); if (!tr || !el.dataset.f) return;
+    const p = lineup[tr.dataset.s][tr.dataset.sec][+tr.dataset.i];
+    p[el.dataset.f] = el.dataset.f === "no" ? (el.value.replace(/\D/g, "") ? +el.value.replace(/\D/g, "") : null) : (el.dataset.f === "short" ? el.value.toUpperCase() : el.value);
+  });
+  document.addEventListener("change", (ev) => { const el = ev.target;
+    if (el.id === "homeSel" || el.id === "awaySel") { lineup[el.id === "homeSel" ? "home" : "away"].code = el.value; draw(); }
+    if (el.id === "md") lineup.matchday = +el.value || null;
+    if (el.dataset.f === "short") el.value = el.value.toUpperCase(); });
+
+  // send / show
+  let n = 0;
+  function payload() { const pack = (d) => ({ code: d.code, coach: d.coach || "", xi: d.xi.map((p) => [p.no ?? "", p.short, p.tag || ""]), subs: d.subs.map((p) => [p.no ?? "", p.short]) });
+    return { v: 1, kind: "lineup", show: shown, n: ++n, md: lineup.matchday, home: pack(lineup.home), away: pack(lineup.away) }; }
+  async function publish() { const ok = await Sync.publish(ch, payload()); $("send").textContent = ok ? "Sent ✓ — send again after changes" : "Not sent — check internet"; return ok; }
+  $("send").onclick = async () => {
+    if (!lineup) { $("status").textContent = "Upload the pre-match report first."; return; }
+    if (!lineup.home.code || !lineup.away.code) { $("warns").textContent = "Pick both clubs before sending."; return; }
+    remember(); sentOnce = await publish();
+  };
+  $("show").onclick = async () => {
+    if (!lineup || !sentOnce) { $("status").textContent = "Send the lineups to the overlay first."; return; }
+    shown = !shown; $("show").textContent = shown ? "Hide from air" : "Show on air"; $("show").classList.toggle("on", shown); await publish();
+  };
+  $("copy").onclick = async () => { try { await navigator.clipboard.writeText(ovUrl); $("copy").textContent = "Copied"; } catch (e) { $("copy").textContent = "Select the link above"; } setTimeout(() => $("copy").textContent = "Copy overlay link", 2000); };
+  $("exportDb").onclick = () => { const blob = new Blob([JSON.stringify({ _about: "BSL player list. Key = league registration ID.", players: db.players, coaches: db.coaches }, null, 1)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "players.json"; a.click(); };
+  // connection dot
+  Sync.subscribe(ch, () => {}, (ok) => $("dot").classList.toggle("ok", ok));
+}
+</script>
+</body>
+</html>

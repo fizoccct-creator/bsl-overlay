@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BSL Starting Lineups Overlay</title>
+<link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;padding:0;background:transparent;overflow:hidden;width:100%;height:100%}
+body.preview{background:#2f6b3a}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;font-family:Arimo,Arial,Helvetica,sans-serif;color:#fff}
+#title{position:absolute;top:28px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:18px;padding:10px 28px;background:rgba(10,10,10,.85);border-bottom:4px solid #F2D600;border-radius:6px;opacity:0}
+#title img{width:64px;height:64px}
+#title b{display:block;font-size:34px;line-height:1.1}
+#title span{display:block;font-size:16px;color:#F2D600}
+.panel{position:absolute;top:148px;width:820px;border-radius:6px;overflow:hidden;opacity:0}
+#pHome{left:100px}#pAway{left:1000px}
+.hd{position:relative;height:104px;overflow:hidden}
+.hd img{position:absolute;left:20px;top:8px;width:88px;height:88px;object-fit:contain}
+.hd i{position:absolute;top:0;height:104px;transform:skewX(20deg)}
+.hd .nm{position:absolute;left:212px;top:0;height:104px;display:flex;align-items:center;font-size:44px;font-weight:700;white-space:nowrap}
+.row{display:flex;align-items:center;height:48px;background:rgba(18,20,24,.85);border-bottom:1px solid #23262C}
+.no{width:76px;height:48px;flex:none;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700}
+.pn{flex:1;padding-left:20px;font-size:24px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{margin-right:20px;padding:4px 10px;border-radius:4px;background:#F2D600;color:#0a0a0a;font-size:18px;font-weight:700}
+.subs{background:rgba(11,12,15,.85);padding:18px 24px 20px;box-sizing:border-box}
+.subs h3{margin:0 0 12px;font-size:16px;color:#F2D600;letter-spacing:.6px}
+.sg{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;row-gap:8px;grid-auto-flow:column}
+.sg div{display:flex;gap:12px;font-size:20px;white-space:nowrap;overflow:hidden}
+.sg em{font-style:normal;font-weight:700;color:#F2D600;width:30px;text-align:right;flex:none}
+.coach{margin-top:14px;font-size:18px;color:#9A9CA3}.coach b{color:#fff;margin-left:10px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="title"><img src="../assets/bsl.png" alt=""><div><b>STARTING LINEUPS</b><span id="sub">Brunei Super League 2026/27</span></div></div>
+  <div class="panel" id="pHome"></div>
+  <div class="panel" id="pAway"></div>
+</div>
+<script src="../shared.js?v=2026.11.28-6"></script>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  if (q.has("preview")) document.body.classList.add("preview");
+  const fit = () => { $("stage").style.transform = "scale(" + (innerWidth / 1920) + ")"; };
+  addEventListener("resize", fit); fit();
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let state = null, shown = false;
+
+  function panel(side, d, rowsMax) {
+    const t = teamOf(d.code, {}), H = side === "home";
+    const xi = (d.xi || []).map(([n, nm, tg]) => '<div class="row"><div class="no" style="background:' + t.main + ';color:' + t.text + '">' + esc(n) + '</div><div class="pn">' + esc(nm) + '</div>' + (tg ? '<div class="tag">' + esc(tg) + '</div>' : '') + '</div>').join("");
+    const subs = (d.subs || []).map(([n, nm]) => '<div><em>' + esc(n) + '</em><span>' + esc(nm) + '</span></div>').join("");
+    const rows = Math.ceil(rowsMax / 2);
+    return '<div class="hd" style="background:' + t.main + '"><img src="../assets/crests/' + esc(d.code) + '.png" alt=""><i style="left:128px;width:18px;background:' + t.accent + '"></i><i style="left:154px;width:10px;background:#0a0a0a"></i><div class="nm" style="color:' + t.text + '">' + esc((TEAMS[d.code] || {}).name || d.code).toUpperCase() + '</div></div>'
+      + xi + '<div class="subs"><h3>SUBSTITUTES</h3><div class="sg" style="grid-template-rows:repeat(' + rows + ',auto);min-height:' + (rows * 32) + 'px">' + subs + '</div>'
+      + (d.coach ? '<div class="coach">Head coach<b>' + esc(d.coach) + '</b></div>' : '<div class="coach">&nbsp;</div>') + '</div>';
+  }
+  function render() {
+    if (!state || !state.home || !state.away) return;
+    const m = Math.max((state.home.subs || []).length, (state.away.subs || []).length);
+    $("pHome").innerHTML = panel("home", state.home, m); $("pAway").innerHTML = panel("away", state.away, m);
+    $("sub").textContent = "Brunei Super League 2026/27" + (state.md ? " · Matchday " + state.md : "");
+  }
+  const E = "cubic-bezier(.2,.8,.2,1)", BACK = "cubic-bezier(.2,1.25,.4,1)";
+  function animate(on, instant) {
+    const all = [$("title"), $("pHome"), $("pAway"), ...document.querySelectorAll(".row,.subs")];
+    all.forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+    const f = (el, kfs, o) => el.animate(kfs, Object.assign({ fill: "both", easing: E }, o));
+    if (instant) { $("title").style.opacity = $("pHome").style.opacity = $("pAway").style.opacity = on ? 1 : 0; return; }
+    const sides = [[$("pHome"), -1], [$("pAway"), 1]];
+    if (on) {
+      $("title").style.opacity = 1; $("pHome").style.opacity = $("pAway").style.opacity = 1;
+      f($("title"), [{ transform: "translate(-50%,-110px)", opacity: 0 }, { transform: "translate(-50%,0)", opacity: 1 }], { duration: 400 });
+      for (const [p, dir] of sides) {
+        f(p, [{ transform: "translateX(" + dir * 1000 + "px)" }, { transform: "translateX(0)" }], { duration: 560, delay: 300, easing: BACK });
+        p.querySelectorAll(".row").forEach((r, i) => f(r, [{ opacity: 0, transform: "translateX(" + dir * 40 + "px)" }, { opacity: 1, transform: "translateX(0)" }], { duration: 300, delay: 850 + i * 40 }));
+        f(p.querySelector(".subs"), [{ opacity: 0 }, { opacity: 1 }], { duration: 350, delay: 850 + 11 * 40 + 80 });
+      }
+    } else {
+      for (const [p, dir] of sides) {
+        p.querySelectorAll(".row,.subs").forEach((r) => f(r, [{ opacity: 1 }, { opacity: 0 }], { duration: 180 }));
+        f(p, [{ transform: "translateX(0)", opacity: 1 }, { transform: "translateX(" + dir * 1000 + "px)", opacity: 1 }], { duration: 420, delay: 150, easing: "cubic-bezier(.6,0,.8,.2)" });
+      }
+      f($("title"), [{ transform: "translate(-50%,0)", opacity: 1 }, { transform: "translate(-50%,-110px)", opacity: 0 }], { duration: 300, delay: 400 });
+    }
+  }
+  function apply(s, live) {
+    const showChanged = !!s.show !== shown;
+    state = s; render(); fit();
+    if (showChanged) { shown = !!s.show; animate(shown, !live); }
+  }
+  if (q.has("demo")) {
+    fetch("demo.json").then((r) => r.json()).then((d) => { apply(Object.assign(d, { show: false }), true); let v = false; const t = () => { v = !v; apply(Object.assign({}, state, { show: v }), true); }; t(); if (q.has("loop")) setInterval(t, 5000); });
+  } else {
+    const ch = Sync.channel();
+    if (!ch) document.body.innerHTML = '<p style="font:20px Arial;color:#fff;background:#c00;padding:12px">Missing ?ch= in the overlay URL. Copy the link from the setup page.</p>';
+    else { Sync.latest(ch).then((r) => { if (r) apply(r.state, false); }); Sync.subscribe(ch, (s) => apply(s, true)); }
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,242 @@
+{
+ "_about": "BSL player list. Keys are a one-way hash of the league registration ID (the ID itself is never stored). 'short' is the name shown on air.",
+ "players": {
+  "a9ac4c401e87ce09": {
+   "team": "WIJ",
+   "name": "JIN YEE LIM",
+   "short": "JIN YEE LIM",
+   "no": 1
+  },
+  "99f8b5e7843217e4": {
+   "team": "WIJ",
+   "name": "MARHAZIF AHAD",
+   "short": "MARHAZIF AHAD",
+   "no": 9
+  },
+  "551ac8e561a37de6": {
+   "team": "WIJ",
+   "name": "MOHD DARWISHAFIS MOHD HAMZILLAH",
+   "short": "DARWISHAFIS",
+   "no": 3
+  },
+  "36e66eff77c99e84": {
+   "team": "WIJ",
+   "name": "MUHAMMAD IBRAHIM",
+   "short": "MUHAMMAD IBRAHIM",
+   "no": 5
+  },
+  "a32303bdb9955029": {
+   "team": "WIJ",
+   "name": "MOHAMMADD YA'AKUB HJ MATYASSIN",
+   "short": "YA'AKUB",
+   "no": 6
+  },
+  "6add867dd50c8220": {
+   "team": "WIJ",
+   "name": "AK MD AMIRUL MUADZ PG KAMSHULZAMAN",
+   "short": "AMIRUL MUADZ",
+   "no": 7
+  },
+  "60282143c72cbed6": {
+   "team": "WIJ",
+   "name": "PG. ANAQI SUFI PG. HJ. OMAR BAKI",
+   "short": "ANAQI SUFI",
+   "no": 8
+  },
+  "7b0f37b8c957652d": {
+   "team": "WIJ",
+   "name": "MOHAMAD AMIRULIZAM PUNGUT",
+   "short": "AMIRULIZAM",
+   "no": 12
+  },
+  "36aab0b39229219d": {
+   "team": "WIJ",
+   "name": "MUHD IRFAN MUHD IKHWAN CHIN",
+   "short": "IRFAN CHIN",
+   "no": 16
+  },
+  "a79c8a6e6498ea60": {
+   "team": "WIJ",
+   "name": "NOOR RAIMI @ SYAHREMY KARIM",
+   "short": "NOOR RAIMI",
+   "no": 26
+  },
+  "1a2ff0bb9b2f1911": {
+   "team": "WIJ",
+   "name": "Mohd Hirzi Zulfaqar Mahzan",
+   "short": "HIRZI ZULFAQAR",
+   "no": 29
+  },
+  "ed11bef2b1d86354": {
+   "team": "WIJ",
+   "name": "HAJI MOHAMAD SYAHRUL SUHAILI",
+   "short": "SYAHRUL SUHAILI",
+   "no": 4
+  },
+  "df3a9f13d597f92b": {
+   "team": "WIJ",
+   "name": "Mahmud Khalish Haji Md Zaifulizham",
+   "short": "KHALISH",
+   "no": 15
+  },
+  "24a414394eb7b32f": {
+   "team": "WIJ",
+   "name": "KHALID SAAB",
+   "short": "KHALID SAAB",
+   "no": 18
+  },
+  "9c0e001b544eca59": {
+   "team": "WIJ",
+   "name": "MOHAMAD FAIZUL AMBOTANG",
+   "short": "FAIZUL AMBOTANG",
+   "no": 19
+  },
+  "666890bab82307e5": {
+   "team": "WIJ",
+   "name": "Muhd Abdul Hakimee Ahmad Hamzah",
+   "short": "ABDUL HAKIMEE",
+   "no": 22
+  },
+  "411013e4ae063044": {
+   "team": "WIJ",
+   "name": "JAMRIN HJ JOHARI",
+   "short": "JAMRIN JOHARI",
+   "no": 23
+  },
+  "32f2050bafe50d97": {
+   "team": "WIJ",
+   "name": "MOHAMMAD RAZIMAN ABDUL RAHMAN",
+   "short": "RAZIMAN",
+   "no": 27
+  },
+  "95b8ff1794b0f9f6": {
+   "team": "WIJ",
+   "name": "MUHAMMAD NAZIRUL AZIM MUHAMMAD REDZUAN",
+   "short": "NAZIRUL AZIM",
+   "no": 28
+  },
+  "69c19bf5ecd7089c": {
+   "team": "IND",
+   "name": "Mohammad Ahsanuddin Haji Mohd Dani",
+   "short": "AHSANUDDIN",
+   "no": 22
+  },
+  "e613f83211fc4655": {
+   "team": "IND",
+   "name": "Abdul Khair Haji Basri",
+   "short": "ABDUL KHAIR",
+   "no": 17
+  },
+  "e53063b760966e52": {
+   "team": "IND",
+   "name": "Safwan Amaluddin Sabli",
+   "short": "SAFWAN AMALUDDIN",
+   "no": 3
+  },
+  "2245afd7edc2c642": {
+   "team": "IND",
+   "name": "Muhd Danish Aiman Sahrizul",
+   "short": "DANISH AIMAN",
+   "no": 5
+  },
+  "1b381a9ea0e5d0f6": {
+   "team": "IND",
+   "name": "Mohammad Amin Haji Sisa",
+   "short": "AMIN SISA",
+   "no": 9
+  },
+  "4cf5517ab2cd95ad": {
+   "team": "IND",
+   "name": "Ak Hadi Aiman Pg Hamizal",
+   "short": "HADI AIMAN",
+   "no": 14
+  },
+  "fbcd015986d4c86a": {
+   "team": "IND",
+   "name": "VICTOR CHUKWUEBUKA EBELE",
+   "short": "VICTOR EBELE",
+   "no": 15
+  },
+  "c2f7fa8c82f91f43": {
+   "team": "IND",
+   "name": "Abiodun Fatai Babatunde",
+   "short": "ABIODUN BABATUNDE",
+   "no": 19
+  },
+  "b335510a2bfe6bcf": {
+   "team": "IND",
+   "name": "Mohammad Aimmil Rahman Ramlee",
+   "short": "AIMMIL RAHMAN",
+   "no": 21
+  },
+  "d6aa155d9a52d02e": {
+   "team": "IND",
+   "name": "MUHAMMAD AZIM HAMIDOON",
+   "short": "AZIM HAMIDOON",
+   "no": 27
+  },
+  "b35fc91694d3270e": {
+   "team": "IND",
+   "name": "Mohd Azhari Danial Haji Mohd Yusra",
+   "short": "AZHARI DANIAL",
+   "no": 29
+  },
+  "fa2dde4f833336bd": {
+   "team": "IND",
+   "name": "JEAN DANIEL N'GORAN",
+   "short": "JEAN DANIEL N'GORAN",
+   "no": 1
+  },
+  "2caacf0cd3a53941": {
+   "team": "IND",
+   "name": "Muhammad Yazid Mohd Azmi",
+   "short": "YAZID AZMI",
+   "no": 2
+  },
+  "2a837d22dff4ddde": {
+   "team": "IND",
+   "name": "Muhd Danial Hariz Haji Mohamad Shukrin",
+   "short": "DANIAL HARIZ",
+   "no": 4
+  },
+  "8e746f760f06dbcf": {
+   "team": "IND",
+   "name": "ALEXIS ISMAEL EFFA",
+   "short": "ALEXIS EFFA",
+   "no": 6
+  },
+  "628ebcf4841d1348": {
+   "team": "IND",
+   "name": "Amirul Aizad Haji Zaidi",
+   "short": "AMIRUL AIZAD",
+   "no": 7
+  },
+  "00471f87eefb9ab0": {
+   "team": "IND",
+   "name": "MOHD HENDRA AZAM MOHD IDRIS",
+   "short": "HENDRA AZAM",
+   "no": 8
+  },
+  "233f9542efeb12d3": {
+   "team": "IND",
+   "name": "Petrus Jumat",
+   "short": "PETRUS JUMAT",
+   "no": 10
+  },
+  "8e60567259aec3f0": {
+   "team": "IND",
+   "name": "Mohammad Fuad Asy'ari Mohammad Faisal",
+   "short": "FUAD ASY'ARI",
+   "no": 12
+  },
+  "c87b84266761b142": {
+   "team": "IND",
+   "name": "MUHAMMAD AKRAM WAQEEL MUHAMMAD BAKRI",
+   "short": "AKRAM WAQEEL",
+   "no": 26
+  }
+ },
+ "coaches": {
+  "IND": "EDWAN HAJI MAT NOOR"
+ }
+}
