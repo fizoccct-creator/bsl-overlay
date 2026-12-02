@@ -1,5 +1,6 @@
-// Reads a BSL pre-match report (PDF, scanned or digital) and returns both lineups.
-// Players are matched by their league registration ID, e.g. 000078M93, which OCR reads reliably.
+// Reads a BSL lineup PDF and returns both lineups. Two formats:
+//  - digital "Pre-Match Preview" (real text): parsed directly, players matched by club + name
+//  - scanned/printed pre-match report: OCR, players matched by league registration ID, e.g. 000078M93
 window.Reader = (() => {
   const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const NM = "/lineups-dev/node_modules/";
@@ -96,17 +97,86 @@ window.Reader = (() => {
   // Broadcast name from a full registered name: drop titles and the father's name
   function autoShort(full) {
     const T = new Set(["AK", "AWG", "AWANGKU", "DK", "PG", "PG.", "PENGIRAN", "HJ", "HJ.", "HAJI", "HAJAH", "MD", "MOHD", "MUHD", "MOHAMAD", "MOHAMMAD", "MOHAMMADD", "MUHAMMAD", "MOHAMED", "MUHAMAD"]);
-    const FATHER = new Set(["BIN", "BINTI", "B.", "BT", "HJ", "HJ.", "HAJI", "PG", "PG.", "MOHD", "MUHD", "MOHAMAD", "MOHAMMAD", "MUHAMMAD", "AWG", "AK", "MD"]);
+    const FATHER = new Set(["BIN", "BINTI", "B.", "BT", "PENGIRAN", "AWANGKU", "DAYANGKU", "ABD", "ABDUL", "HJ", "HJ.", "HAJI", "PG", "PG.", "MOHD", "MUHD", "MOHAMAD", "MOHAMMAD", "MUHAMMAD", "AWG", "AK", "MD"]);
     const w = full.toUpperCase().replace(/@.*$/, "").split(/\s+/).filter(Boolean);
     let i = 0; while (i < w.length - 1 && T.has(w[i])) i++;
     const rest = []; for (let j = i; j < w.length; j++) { if (j > i && FATHER.has(w[j])) break; rest.push(w[j]); }
     const malay = w.some((x) => T.has(x) || FATHER.has(x));
-    if (!malay && rest.length > 2) return rest[0] + " " + rest[rest.length - 1];
+    if (!malay && rest.length > 2) { const n = rest.length, pre = /^(DE|DA|DO|DOS|DAS|DI|VAN|VON|LE|LA|EL|AL)$/.test(rest[n - 2]) ? rest[n - 2] + " " : "";
+      return rest[0] + " " + pre + rest[n - 1]; }
     return rest.slice(0, 2).join(" ");
+  }
+
+  // ---- Format B: digital "Pre-Match Preview" (real text, no registration IDs) ----
+  async function pdfLines(file) {
+    const pdfjs = await import(P.pdf);
+    pdfjs.GlobalWorkerOptions.workerSrc = P.pdfWorker;
+    const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+    const pages = [];
+    for (let p = 1; p <= Math.min(doc.numPages, 4); p++) {
+      const tc = await (await doc.getPage(p)).getTextContent();
+      const rows = [];
+      for (const it of tc.items) { if (!it.str || !it.str.trim()) continue;
+        const x = it.transform[4], y = it.transform[5];
+        let r = rows.find((q) => Math.abs(q.y - y) < 3); if (!r) rows.push(r = { y, items: [] });
+        r.items.push({ x, s: it.str }); }
+      rows.sort((a, b) => b.y - a.y);
+      pages.push(rows.map((r) => r.items.sort((a, b) => a.x - b.x).map((i) => i.s.trim()).join("  ")));
+    }
+    return pages;
+  }
+  const norm = (s) => s.toUpperCase().replace(/[‘’`]/g, "'").replace(/[^A-Z@' ]/g, " ").replace(/'(?![A-Z])/g, "").replace(/\s+/g, " ").trim();
+  function clubOf(text) {
+    let best = ["", 99];
+    for (const w of norm(text).split(" ").filter((x) => x.length > 1)) for (const [c, k] of Object.entries(KEYS)) {
+      const d = lev(w, k), lim = k.length <= 3 ? 0 : Math.floor(k.length / 3);
+      if (d <= lim && d < best[1]) best = [c, d]; }
+    return best[0];
+  }
+  async function readText(lines, db) {
+    const all = lines.flat(), txt = all.join("\n");
+    const result = { home: { xi: [], subs: [] }, away: { xi: [], subs: [] }, matchday: null, matchNo: null, warnings: [], format: "preview" };
+    const mn = txt.match(/Match\s*(?:No\.?\s*)?(\d{1,3})\b/i); if (mn) result.matchNo = +mn[1];
+    const md = txt.match(/Match\s*day\s*(\d{1,2})/i); if (md) result.matchday = +md[1];
+    let side = null, sec = null, subBuf = "";
+    const flushSubs = () => { if (side && subBuf) for (const m of subBuf.matchAll(/([^,()]+?)\s*\((\d{1,3})\)/g)) result[side].subs.push({ no: +m[2], name: m[1], tag: "" }); subBuf = ""; };
+    for (const ln of all) {
+      const h = ln.match(/^(.*?)\((home|away)\)\s*starting\s*XI/i);
+      if (h) { flushSubs(); side = h[2].toLowerCase(); sec = "xi"; result[side].code = clubOf(h[1]); result[side].club = h[1].trim(); continue; }
+      if (!side) continue;
+      if (/^Substitutes\s*:/i.test(ln)) { sec = "subs"; subBuf = ln.replace(/^Substitutes\s*:/i, ""); continue; }
+      if (sec === "subs") { if (/^(Source:|Match officials|Head coach|Coach|Officials|Referee)/i.test(ln)) { flushSubs(); sec = null; } else { subBuf += " " + ln; continue; } }
+      const c = ln.match(/^(?:Head\s*)?Coach\s*[:\-]\s*(.+)$/i); if (c) { result[side].coach = norm(c[1]); continue; }
+      if (sec === "xi") { const r = ln.match(/^(\d{1,3})\s+(.+?)(?:\s{2,}((?:Goalkeeper|Captain|GK|C)(?:\s*[,/&]\s*(?:Goalkeeper|Captain|GK|C))?))?$/i);
+        if (r) result[side].xi.push({ no: +r[1], name: r[2], tag: !r[3] ? "" : (/goal|gk/i.test(r[3]) ? "GK" : "C") }); }
+    }
+    flushSubs();
+    // match against the saved list by club + name (this format has no registration IDs)
+    for (const s of ["home", "away"]) {
+      const code = result[s].code, pool = Object.entries(db.players).filter(([, p]) => !code || p.team === code);
+      const toPlayer = async (r) => {
+        const name = norm(r.name.replace(/^[A-Z]{1,3}\s?\d{3,6}\s+/, ""));   // drop stray ID codes such as "SG 0495"
+        let hit = null, bd = 99;
+        for (const [k, p] of pool) { const d = lev(norm(p.name), name); if (d < bd && d <= Math.max(2, Math.floor(name.length / 10))) { bd = d; hit = [k, p]; } }
+        const known = hit && hit[1];
+        return { id: hit ? hit[0] : await hid("name:" + (code || "?") + ":" + name), no: r.no, name: known ? known.name.toUpperCase() : name, short: known ? known.short : autoShort(name), tag: r.tag, known: !!known,
+                 check: !known || known.no !== r.no, why: !known ? "new player — check short name" : (known.no !== r.no ? "number changed since last match" : "") };
+      };
+      result[s].xi = await Promise.all(result[s].xi.map(toPlayer)); result[s].subs = await Promise.all(result[s].subs.map(toPlayer));
+      result[s].coach = result[s].coach || (db.coaches && db.coaches[code]) || "";
+      if (result[s].xi.length !== 11) result.warnings.push("Found " + result[s].xi.length + " starters for the " + s + " team instead of 11.");
+    }
+    if (!result.home.code || !result.away.code) result.warnings.push("Couldn't tell which clubs are playing. Pick them below.");
+    return result;
   }
 
   async function read(file, db, onStep, debug) {
     const step = (t) => onStep && onStep(t);
+    step("Opening the PDF…");
+    try {   // digital report with real text: read it directly, no OCR needed
+      const lines = await pdfLines(file);
+      if (/\((home|away)\)\s*starting\s*XI/i.test(lines.flat().join("\n"))) { step("Reading the lineups…"); const r = await readText(lines, db); step("Done"); return r; }
+    } catch (e) { if (debug) console.warn(e); }
     step("Loading the reader…");
     if (!window.Tesseract) await loadScript(P.tess);
     const worker = await Tesseract.createWorker("eng", 1, { workerPath: P.worker, corePath: P.core, langPath: P.lang });
